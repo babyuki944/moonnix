@@ -1,0 +1,76 @@
+---
+import {
+  "moonbitlang/async@0.22.11/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.10/fs",
+}
+---
+
+///|
+let binary : String = "_build/wasm/debug/build/cmd/main/main.wasm"
+
+///|
+async fn evaluate(program : String, args : Array[String]) -> Json {
+  let (status, stdout, stderr) = @process.collect_output(program, args)
+  if status != 0 {
+    fail("\{program} exited with status \{status}\n\{stdout.text()}\n\{stderr.text()}")
+  }
+  @json.parse(stdout.text()[:], preserve_number_repr=true)
+}
+
+///|
+async fn compare_case(
+  name : String,
+  expression : String,
+  expected : Json,
+  moon_args : Array[String],
+  moon_only : Bool,
+) -> Unit {
+  let actual = evaluate("moonrun", [binary, "eval", ..moon_args])
+  if actual != expected {
+    fail("\{name}\nexpected: \{expected.stringify()}\nMoonNix: \{actual.stringify()}")
+  }
+  if !moon_only {
+    let reference = evaluate("nix-instantiate", [
+      "--eval", "--strict", "--json", "--option", "pure-eval", "true",
+      "--expr", expression,
+    ])
+    if actual != reference {
+      fail("\{name}\nNix: \{reference.stringify()}\nMoonNix: \{actual.stringify()}")
+    }
+  }
+}
+
+///|
+async fn main {
+  let moon_only = @env.args().contains("--moon-only")
+  let raw = @fs.read_file_to_string("tests/cases.json")
+  guard @json.parse(raw[:]) is Array(cases) else { fail("expected semantic cases") }
+  for entry in cases {
+    guard entry is { "name": String(name), "expr": String(expression), "expected": String(expected), .. } else {
+      fail("invalid semantic case: \{entry.stringify()}")
+    }
+    compare_case(
+      name,
+      expression,
+      @json.parse(expected[:], preserve_number_repr=true),
+      ["--expr", expression],
+      moon_only,
+    )
+  }
+
+  let file_path = "examples/demo.nix"
+  let demo = @fs.read_file_to_string(file_path)
+  let expected_demo =
+    #|{"endpoint":"http://127.0.0.1:8080/health","ports":[8080,8081,8082],"ready":true}
+  compare_case(
+    "multi-line configuration file",
+    demo,
+    @json.parse(expected_demo[:], preserve_number_repr=true),
+    ["--file", file_path],
+    moon_only,
+  )
+  let mode = if moon_only { "recorded expectations" } else { "Nix and recorded expectations" }
+  println("\{cases.length() + 1} CLI cases matched \{mode}.")
+}

@@ -11,6 +11,7 @@ permissions:
 jobs:
   moonbit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,5 +21,15 @@ jobs:
       - run: moon check --deny-warn
       - run: moon test --deny-warn
       - run: moon fmt --check
-      - run: git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
+      - name: Check generated interfaces
+        run: |
+          git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
+          test -z "$(git ls-files --others --exclude-standard -- ':(glob)**/pkg.generated.mbti')"
       - run: moon build --target wasm
+      - name: Install the Nix reference evaluator
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends nix-bin
+          nix-instantiate --version
+      - name: Compare CLI output with Nix
+        run: moon run --deny-warn tests/compare.mbtx

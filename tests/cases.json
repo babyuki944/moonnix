@@ -1,0 +1,227 @@
+[
+  {
+    "name": "infix precedence",
+    "expr": "1 + 2 * 3",
+    "expected": "7"
+  },
+  {
+    "name": "parenthesized precedence",
+    "expr": "(1 + 2) * 3",
+    "expected": "9"
+  },
+  {
+    "name": "mixed numeric arithmetic",
+    "expr": "0.5 + 2",
+    "expected": "2.5"
+  },
+  {
+    "name": "short circuit conjunction",
+    "expr": "false && throw \"unused\"",
+    "expected": "false"
+  },
+  {
+    "name": "short circuit disjunction",
+    "expr": "true || throw \"unused\"",
+    "expected": "true"
+  },
+  {
+    "name": "short circuit implication",
+    "expr": "false -> throw \"unused\"",
+    "expected": "true"
+  },
+  {
+    "name": "boolean precedence",
+    "expr": "!false && false || true",
+    "expected": "true"
+  },
+  {
+    "name": "condition skips its unchosen branch",
+    "expr": "if true then 42 else throw \"unused\"",
+    "expected": "42"
+  },
+  {
+    "name": "assert yields its body",
+    "expr": "assert 3 > 0; 7",
+    "expected": "7"
+  },
+  {
+    "name": "attribute fields are lazy",
+    "expr": "{ ok = 42; unused = throw \"unused\"; }.ok",
+    "expected": "42"
+  },
+  {
+    "name": "has attribute is lazy even at the selected leaf",
+    "expr": "{ unused = throw \"unused\"; } ? unused",
+    "expected": "true"
+  },
+  {
+    "name": "has attribute works across nested paths",
+    "expr": "{ a.b = 1; } ? a.b",
+    "expected": "true"
+  },
+  {
+    "name": "missing attribute has a lazy fallback",
+    "expr": "({}.missing or 3)",
+    "expected": "3"
+  },
+  {
+    "name": "existing attribute skips fallback",
+    "expr": "{ a = 7; }.a or (throw \"unused\")",
+    "expected": "7"
+  },
+  {
+    "name": "nested attribute paths merge",
+    "expr": "{ a.b = 1; a.c = 2; }",
+    "expected": "{\"a\":{\"b\":1,\"c\":2}}"
+  },
+  {
+    "name": "set update replaces the right-hand field",
+    "expr": "{ a = 0; b = 1; } // { a = 2; }",
+    "expected": "{\"a\":2,\"b\":1}"
+  },
+  {
+    "name": "plain inherit captures the enclosing scope",
+    "expr": "let a = 3; in rec { inherit a; b = a + 1; }",
+    "expected": "{\"a\":3,\"b\":4}"
+  },
+  {
+    "name": "inherit from a set",
+    "expr": "{ inherit ({ a = 2; b = 3; }) a b; }",
+    "expected": "{\"a\":2,\"b\":3}"
+  },
+  {
+    "name": "recursive set sibling lookup",
+    "expr": "rec { b = a + 2; a = 4; }",
+    "expected": "{\"a\":4,\"b\":6}"
+  },
+  {
+    "name": "forward lexical references",
+    "expr": "let b = a + 1; a = 5; in b",
+    "expected": "6"
+  },
+  {
+    "name": "unused let binding is lazy",
+    "expr": "let unused = throw \"unused\"; in 4",
+    "expected": "4"
+  },
+  {
+    "name": "argument is a lazy thunk",
+    "expr": "(x: 4) (throw \"unused\")",
+    "expected": "4"
+  },
+  {
+    "name": "closures capture lexical bindings",
+    "expr": "let n = 2; f = x: x + n; in let n = 20; in f 3",
+    "expected": "5"
+  },
+  {
+    "name": "destructuring defaults can use other formals",
+    "expr": "({ b ? a + 1, a }: b) { a = 3; }",
+    "expected": "4"
+  },
+  {
+    "name": "ellipsis accepts extra attributes",
+    "expr": "({ a, ... }: a) { a = 4; b = 3; }",
+    "expected": "4"
+  },
+  {
+    "name": "prefix alias sees original arguments",
+    "expr": "(args@{ a ? 4, ... }: args ? a) {}",
+    "expected": "false"
+  },
+  {
+    "name": "postfix alias sees extra arguments",
+    "expr": "({ ... }@args: args.a) { a = 4; }",
+    "expected": "4"
+  },
+  {
+    "name": "lexical lookup precedes a with scope",
+    "expr": "let a = 9; in with { a = 1; }; a",
+    "expected": "9"
+  },
+  {
+    "name": "with lookup walks from inner to outer",
+    "expr": "with { a = 5; }; with { b = 3; }; a + b",
+    "expected": "8"
+  },
+  {
+    "name": "dynamic string attribute name",
+    "expr": "let key = \"a\"; in { ${key} = 8; }.a",
+    "expected": "8"
+  },
+  {
+    "name": "null dynamic attribute names are omitted",
+    "expr": "{ ${null} = 1; b = 2; }",
+    "expected": "{\"b\":2}"
+  },
+  {
+    "name": "nested interpolated strings evaluate",
+    "expr": "\"x${\"y${\"z\"}\"}\"",
+    "expected": "\"xyz\""
+  },
+  {
+    "name": "lists and sets compare structurally",
+    "expr": "[ { a = 2; } ] == [ { a = 2; } ]",
+    "expected": "true"
+  },
+  {
+    "name": "map applies a curried lambda",
+    "expr": "builtins.map (x: x * 2) [ 1 2 3 ]",
+    "expected": "[2,4,6]"
+  },
+  {
+    "name": "map results are lazy",
+    "expr": "builtins.length (builtins.map (x: throw \"unused\") [ 1 2 ])",
+    "expected": "2"
+  },
+  {
+    "name": "filter keeps matching items",
+    "expr": "builtins.filter (x: x > 2) [ 1 3 2 4 ]",
+    "expected": "[3,4]"
+  },
+  {
+    "name": "strict fold visits items in order",
+    "expr": "builtins.foldl' (a: b: a - b) 12 [ 1 2 3 ]",
+    "expected": "6"
+  },
+  {
+    "name": "concatLists concatenates one level",
+    "expr": "builtins.concatLists [ [ 1 ] [] [ [ 2 ] ] ]",
+    "expected": "[1,[2]]"
+  },
+  {
+    "name": "attrNames sorts keys and skips values",
+    "expr": "builtins.attrNames { z = throw \"unused\"; a = 3; }",
+    "expected": "[\"a\",\"z\"]"
+  },
+  {
+    "name": "listToAttrs keeps the first duplicate",
+    "expr": "builtins.listToAttrs [ { name = \"a\"; value = 3; } { name = \"a\"; value = throw \"unused\"; } ]",
+    "expected": "{\"a\":3}"
+  },
+  {
+    "name": "intersectAttrs preserves values from the second set",
+    "expr": "builtins.intersectAttrs { a = throw \"unused\"; } { a = 7; b = 8; }",
+    "expected": "{\"a\":7}"
+  },
+  {
+    "name": "stringLength counts bytes",
+    "expr": "builtins.stringLength \"月a\"",
+    "expected": "4"
+  },
+  {
+    "name": "substring handles UTF-8 boundaries",
+    "expr": "builtins.substring 0 3 \"月a\"",
+    "expected": "\"月\""
+  },
+  {
+    "name": "toJSON orders keys",
+    "expr": "builtins.toJSON { z = 2; a = [ true null ]; }",
+    "expected": "\"{\\\"a\\\":[true,null],\\\"z\\\":2}\""
+  },
+  {
+    "name": "fromJSON distinguishes integers and floats",
+    "expr": "builtins.map builtins.typeOf (builtins.fromJSON \"[1,1.5,null]\")",
+    "expected": "[\"int\",\"float\",\"null\"]"
+  }
+]
