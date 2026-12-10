@@ -7,6 +7,7 @@ checking syntax, and inspecting a syntax tree on machines with MoonBit.
 ## Run
 
 ```sh
+moon update
 moon run cmd/main -- eval --expr 'let x = 6; in x * 7'
 moon run cmd/main -- eval --file examples/demo.nix
 moon run cmd/main -- ast --file examples/demo.nix

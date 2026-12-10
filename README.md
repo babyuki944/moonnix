@@ -7,6 +7,7 @@ Install the [MoonBit toolchain](https://www.moonbitlang.com/download), clone thi
 repository, then run the example from the project root.
 
 ```sh
+moon update
 moon run cmd/main -- eval --file examples/demo.nix
 ```
 
