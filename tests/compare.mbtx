@@ -33,7 +33,8 @@ async fn compare_case(
   }
   if !moon_only {
     let reference = evaluate("nix-instantiate", [
-      "--eval", "--strict", "--json", "--option", "pure-eval", "true",
+      "--eval", "--strict", "--json", "--store", "dummy://",
+      "--option", "pure-eval", "true",
       "--expr", expression,
     ])
     if actual != reference {
