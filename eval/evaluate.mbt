@@ -151,13 +151,13 @@ fn Engine::call(
       }
       self.evaluate(body, env)
     }
-    Primitive(name, arity, args) => {
+    Primitive(builtin, args) => {
       let args = args.copy()
       args.push(arg)
-      if args.length() < arity {
-        Primitive(name, arity, args)
+      if args.length() < builtin.arity {
+        Primitive(builtin, args)
       } else {
-        self.primitive(name, args, at)
+        (builtin.invoke)(self, args, at)
       }
     }
     Set(fields) if fields.get("__functor") is Some(callable) => {
@@ -169,26 +169,5 @@ fn Engine::call(
         at,
         "cannot call value of type \{callee.type_name()}",
       )
-  }
-}
-
-///|
-fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
-  let throw_fn = ready(at, Primitive("throw", 1, []))
-  let builtins = Map([("throw", throw_fn)])
-  Map([("builtins", ready(at, Set(builtins))), ("throw", throw_fn)])
-}
-
-///|
-fn Engine::primitive(
-  self : Engine,
-  name : String,
-  args : Array[Thunk],
-  at : @syntax.Position,
-) -> Value raise @syntax.Diagnostic {
-  match name {
-    "throw" =>
-      raise @syntax.Evaluation(at, expect_string(args[0].force(self), at))
-    _ => raise @syntax.Evaluation(at, "unknown built-in '\{name}'")
   }
 }

@@ -1,0 +1,84 @@
+///|
+struct Builtin {
+  arity : Int32
+  invoke : (Engine, Array[Thunk], @syntax.Position) -> Value raise @syntax.Diagnostic
+}
+
+///|
+fn builtin(
+  arity : Int32,
+  invoke : (Engine, Array[Thunk], @syntax.Position) -> Value raise @syntax.Diagnostic,
+) -> Builtin {
+  { arity, invoke, }
+}
+
+///|
+fn type_predicate(expected : String) -> Builtin {
+  builtin(1, (engine, args, _) => {
+    Boolean(args[0].force(engine).type_name() == expected)
+  })
+}
+
+///|
+fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
+  let definitions = [
+    ("map", builtin(2, map_list)),
+    ("filter", builtin(2, filter_list)),
+    ("foldl'", builtin(3, fold_list)),
+    ("length", builtin(1, list_length)),
+    ("head", builtin(1, list_head)),
+    ("tail", builtin(1, list_tail)),
+    ("elemAt", builtin(2, list_at)),
+    ("elem", builtin(2, list_contains)),
+    ("any", builtin(2, list_any)),
+    ("all", builtin(2, list_all)),
+    ("concatLists", builtin(1, concat_lists)),
+    ("attrNames", builtin(1, names)),
+    ("attrValues", builtin(1, values)),
+    ("getAttr", builtin(2, get_attr)),
+    ("hasAttr", builtin(2, has_attr)),
+    ("listToAttrs", builtin(1, list_to_attrs)),
+    ("intersectAttrs", builtin(2, intersect_attrs)),
+    ("removeAttrs", builtin(2, remove_attrs)),
+    ("concatStringsSep", builtin(2, concat_strings)),
+    ("stringLength", builtin(1, string_length)),
+    ("substring", builtin(3, substring)),
+    ("toString", builtin(1, to_string_value)),
+    ("toJSON", builtin(1, to_json_string)),
+    ("fromJSON", builtin(1, from_json_string)),
+    (
+      "typeOf",
+      builtin(1, (engine, args, _) => Str(args[0].force(engine).type_name())),
+    ),
+    ("isAttrs", type_predicate("set")),
+    ("isList", type_predicate("list")),
+    ("isString", type_predicate("string")),
+    ("isInt", type_predicate("int")),
+    (
+      "throw",
+      builtin(1, (engine, args, at) => {
+        raise @syntax.Evaluation(at, expect_string(args[0].force(engine), at))
+      }),
+    ),
+  ]
+  let fields : Map[String, Thunk] = Map([])
+  for (name, definition) in definitions {
+    fields[name] = ready(at, Primitive(definition, []))
+  }
+  let globals = Map([("builtins", ready(at, Set(fields)))])
+  for name in ["map", "removeAttrs", "throw", "toString"] {
+    globals[name] = fields[name]
+  }
+  globals
+}
+
+///|
+fn expect_integer(
+  value : Value,
+  at : @syntax.Position,
+) -> Int64 raise @syntax.Diagnostic {
+  guard value is Integer(result) else {
+    raise @syntax.Evaluation(at, "expected an int, found \{value.type_name()}")
+  }
+  result
+}

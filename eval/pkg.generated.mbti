@@ -12,6 +12,8 @@ pub fn evaluate(@syntax.Expr) -> Value raise @syntax.Diagnostic
 // Errors
 
 // Types and methods
+type Builtin
+
 type Environment
 
 type Thunk
@@ -26,7 +28,7 @@ pub enum Value {
   List(Array[Thunk])
   Set(Map[String, Thunk])
   Closure(@syntax.Parameter, @syntax.Expr, Environment)
-  Primitive(String, Int32, Array[Thunk])
+  Primitive(Builtin, Array[Thunk])
 }
 pub fn Value::to_json(Self) -> @json.Json raise @syntax.Diagnostic
 pub fn Value::type_name(Self) -> String

@@ -1,4 +1,6 @@
 import {
   "babyuki944/moonnix/syntax",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
   "moonbitlang/core/string",
 }

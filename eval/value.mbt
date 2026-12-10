@@ -10,7 +10,7 @@ pub enum Value {
   List(Array[Thunk])
   Set(Map[String, Thunk])
   Closure(@syntax.Parameter, @syntax.Expr, Environment)
-  Primitive(String, Int32, Array[Thunk])
+  Primitive(Builtin, Array[Thunk])
 }
 
 ///|
@@ -109,7 +109,7 @@ pub fn Value::type_name(self : Value) -> String {
     Path(_) => "path"
     List(_) => "list"
     Set(_) => "set"
-    Closure(_, _, _) | Primitive(_, _, _) => "lambda"
+    Closure(_, _, _) | Primitive(_, _) => "lambda"
   }
 }
 
@@ -204,7 +204,7 @@ fn Engine::encode(
       }
       Json::object(result)
     }
-    Closure(_, _, _) | Primitive(_, _, _) =>
+    Closure(_, _, _) | Primitive(_, _) =>
       raise @syntax.Evaluation(at, "a function cannot be converted to JSON")
   }
 }
