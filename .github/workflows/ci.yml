@@ -23,6 +23,7 @@ jobs:
       - run: moon fmt --check
       - name: Check generated interfaces
         run: |
+          moon info
           git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- ':(glob)**/pkg.generated.mbti')"
       - run: moon build --target wasm
