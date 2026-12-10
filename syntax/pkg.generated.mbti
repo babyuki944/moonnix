@@ -1,0 +1,83 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/syntax"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn parse(String) -> Expr raise Diagnostic
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror Diagnostic {
+  Syntax(Position, String)
+  Evaluation(Position, String)
+}
+pub fn Diagnostic::render(Self, String) -> String
+pub impl Show for Diagnostic
+
+// Types and methods
+#derive(@debug.Debug, @json.ToJson)
+pub(all) enum Binding {
+  Assign(Position, Array[Expr], Expr)
+  Inherit(Position, Expr?, Array[String])
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct Expr {
+  at : Position
+  kind : ExprKind
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) enum ExprKind {
+  Variable(String)
+  Number(String)
+  Bool(Bool)
+  Null
+  Text(Array[Fragment])
+  FilePath(Array[Fragment])
+  List(Array[Expr])
+  AttrSet(Bool, Array[Binding])
+  Let(Array[Binding], Expr)
+  With(Expr, Expr)
+  Lambda(Parameter, Expr)
+  Apply(Expr, Expr)
+  Select(Expr, Array[Expr], Expr?)
+  HasAttr(Expr, Array[Expr])
+  If(Expr, Expr, Expr)
+  Assert(Expr, Expr)
+  Unary(String, Expr)
+  Binary(String, Expr, Expr)
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct Formal {
+  name : String
+  default_value : Expr?
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) enum Fragment {
+  Literal(String)
+  Interpolation(Expr)
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) enum Parameter {
+  Identifier(String)
+  Pattern(Array[Formal], Bool, String?)
+}
+
+#derive(@debug.Debug, @json.ToJson)
+pub(all) struct Position {
+  offset : Int32
+  line : Int32
+  column : Int32
+}
+
+// Type aliases
+
+// Traits
