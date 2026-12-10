@@ -13,7 +13,11 @@ moon run cmd/main -- eval --file examples/demo.nix
 ```json
 {
   "endpoint": "http://127.0.0.1:8080/health",
-  "ports": [8080, 8081, 8082],
+  "ports": [
+    8080,
+    8081,
+    8082
+  ],
   "ready": true
 }
 ```
