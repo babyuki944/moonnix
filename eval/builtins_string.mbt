@@ -107,7 +107,40 @@ fn to_json_string(
   args : Array[Thunk],
   at : @syntax.Position,
 ) -> Value raise @syntax.Diagnostic {
-  Str(engine.encode(args[0].force(engine), at).stringify(escape_slash=false))
+  let result = StringBuilder()
+  write_compact_json(engine.encode(args[0].force(engine), at), result)
+  Str(result.to_string())
+}
+
+///|
+fn write_compact_json(value : Json, buffer : StringBuilder) -> Unit {
+  match value {
+    Object(fields) => {
+      let keys = fields.keys().collect()
+      keys.sort_by(compare_text)
+      buffer.write_char('{')
+      for index, key in keys {
+        if index > 0 {
+          buffer.write_char(',')
+        }
+        buffer.write_string(Json::string(key).stringify(escape_slash=false))
+        buffer.write_char(':')
+        write_compact_json(fields[key], buffer)
+      }
+      buffer.write_char('}')
+    }
+    Array(items) => {
+      buffer.write_char('[')
+      for index, item in items {
+        if index > 0 {
+          buffer.write_char(',')
+        }
+        write_compact_json(item, buffer)
+      }
+      buffer.write_char(']')
+    }
+    _ => buffer.write_string(value.stringify(escape_slash=false))
+  }
 }
 
 ///|

@@ -36,6 +36,22 @@ fn min_int64() -> Int64 {
 }
 
 ///|
+// Unicode scalar ordering is the same as ordering valid UTF-8 byte sequences.
+fn compare_text(left : String, right : String) -> Int32 {
+  let lhs = left.iter()
+  let rhs = right.iter()
+  for ;; {
+    match (lhs.next(), rhs.next()) {
+      (Some(a), Some(b)) if a == b => continue
+      (Some(a), Some(b)) => return a.to_int().compare(b.to_int())
+      (Some(_), None) => return 1
+      (None, Some(_)) => return -1
+      (None, None) => return 0
+    }
+  }
+}
+
+///|
 fn int_arithmetic(
   operator : String,
   a : Int64,
@@ -195,7 +211,7 @@ fn Engine::compare(
   defer self.leave()
   match (lhs, rhs) {
     (Integer(a), Integer(b)) => a.compare(b)
-    (Str(a), Str(b)) | (Path(a), Path(b)) => a.compare(b)
+    (Str(a), Str(b)) | (Path(a), Path(b)) => compare_text(a, b)
     (List(a), List(b)) => {
       for index in 0..<a.length().min(b.length()) {
         let left = a[index].force(self)

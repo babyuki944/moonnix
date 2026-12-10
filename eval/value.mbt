@@ -166,7 +166,7 @@ fn sorted_keys(items : Map[String, Thunk]) -> Array[String] {
   for name, _ in items {
     keys.push(name)
   }
-  keys.sort()
+  keys.sort_by(compare_text)
   keys
 }
 
@@ -187,7 +187,14 @@ fn Engine::encode(
     Nil => Json::null()
     Boolean(flag) => Json::boolean(flag)
     Integer(number) => Json::number(number.to_double(), repr=number.to_string())
-    Real(number) => Json::number(number)
+    Real(number) => {
+      let text = number.to_string()
+      if text.contains(".") || text.contains("e") || text.contains("E") {
+        Json::number(number, repr=text)
+      } else {
+        Json::number(number, repr=text + ".0")
+      }
+    }
     Str(text) | Path(text) => Json::string(text)
     List(items) => {
       let result : Array[Json] = []

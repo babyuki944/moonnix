@@ -415,3 +415,12 @@ test "substring reports split UTF-8" {
     _ => fail("expected an evaluation diagnostic")
   }
 }
+
+///|
+test "toJSON preserves floating-point tokens and sorts larger objects" {
+  let source = "builtins.toJSON { ports = 1; ready = 2; endpoint = 3.0; }"
+  assert_true(
+    @moonnix.eval_to_json(source)
+    is String("{\"endpoint\":3.0,\"ports\":1,\"ready\":2}"),
+  )
+}
