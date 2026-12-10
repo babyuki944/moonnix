@@ -19,3 +19,9 @@ pub fn eval(source : String) -> @eval.Value raise @syntax.Diagnostic {
 pub fn eval_to_json(source : String) -> Json raise @syntax.Diagnostic {
   eval(source).to_json()
 }
+
+///|
+/// Encode a parsed syntax tree and its locations as JSON.
+pub fn ast_to_json(source : String) -> Json raise @syntax.Diagnostic {
+  ToJson::to_json(parse(source))
+}

@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn ast_to_json(String) -> @json.Json raise @syntax.Diagnostic
+
 pub fn eval(String) -> @eval.Value raise @syntax.Diagnostic
 
 pub fn eval_to_json(String) -> @json.Json raise @syntax.Diagnostic

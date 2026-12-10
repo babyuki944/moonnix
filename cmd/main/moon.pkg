@@ -1,5 +1,8 @@
 import {
   "babyuki944/moonnix",
+  "babyuki944/moonnix/syntax",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
 }
 
 pkgtype(kind: "executable")

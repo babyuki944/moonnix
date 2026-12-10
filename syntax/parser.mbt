@@ -338,6 +338,9 @@ fn Parser::attr_name(self : Parser) -> Expr raise Diagnostic {
 fn Parser::attr_path(self : Parser) -> Array[Expr] raise Diagnostic {
   let path = [self.attr_name()]
   while self.eat_symbol(".") {
+    if path.length() >= 128 {
+      raise Syntax(self.current().at, "attribute path nesting limit exceeded")
+    }
     path.push(self.attr_name())
   }
   path
@@ -407,5 +410,7 @@ fn parse_tokens(tokens : Array[Token], depth : Int32) -> Expr raise Diagnostic {
 
 ///|
 pub fn parse(source : String) -> Expr raise Diagnostic {
-  parse_tokens(lex(source), 0)
+  let root = parse_tokens(lex(source), 0)
+  check_tree_depth(root)
+  root
 }

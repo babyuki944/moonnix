@@ -24,3 +24,8 @@ keywords = [ "nix", "interpreter", "configuration" ]
 preferred_target = "wasm"
 
 description = "A Nix expression interpreter written in MoonBit"
+
+import {
+  "moonbitlang/x@0.5.10",
+  "moonbitlang/async@0.22.11",
+}
