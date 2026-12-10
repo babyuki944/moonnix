@@ -1,0 +1,11 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+
+# Local project planning and application materials
+/12.*.md
+/local/
+/*申报书*.md
