@@ -18,6 +18,7 @@ jobs:
           persist-credentials: false
       - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
       - run: moon version --all
+      - run: moon update
       - run: moon check --deny-warn
       - run: moon test --deny-warn
       - run: moon fmt --check
