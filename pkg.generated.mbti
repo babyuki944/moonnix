@@ -1,7 +1,19 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "babyuki944/moonnix"
 
+import {
+  "babyuki944/moonnix/eval",
+  "babyuki944/moonnix/syntax",
+  "moonbitlang/core/json",
+}
+
 // Values
+pub fn eval(String) -> @eval.Value raise @syntax.Diagnostic
+
+pub fn eval_to_json(String) -> @json.Json raise @syntax.Diagnostic
+
+pub fn parse(String) -> @syntax.Expr raise @syntax.Diagnostic
+
 pub let version : String
 
 // Errors

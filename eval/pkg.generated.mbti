@@ -1,0 +1,36 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/eval"
+
+import {
+  "babyuki944/moonnix/syntax",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn evaluate(@syntax.Expr) -> Value raise @syntax.Diagnostic
+
+// Errors
+
+// Types and methods
+type Environment
+
+type Thunk
+
+pub enum Value {
+  Nil
+  Boolean(Bool)
+  Integer(Int64)
+  Real(Double)
+  Str(String)
+  Path(String)
+  List(Array[Thunk])
+  Set(Map[String, Thunk])
+  Closure(@syntax.Parameter, @syntax.Expr, Environment)
+  Primitive(String, Int32, Array[Thunk])
+}
+pub fn Value::to_json(Self) -> @json.Json raise @syntax.Diagnostic
+pub fn Value::type_name(Self) -> String
+
+// Type aliases
+
+// Traits

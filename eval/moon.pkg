@@ -1,0 +1,4 @@
+import {
+  "babyuki944/moonnix/syntax",
+  "moonbitlang/core/string",
+}
