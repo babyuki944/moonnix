@@ -55,12 +55,31 @@ The interpreter recognizes 30 functions in `builtins`.
 
 Path values currently retain their source spelling and serialize as strings.
 String operations use UTF-8 byte offsets and report an error when a substring
-would split a UTF-8 character. The current scope covers single-file,
-pure expression evaluation. Planned work includes indented strings, deeper Nix
-compatibility, virtual file access for `import`, additional built-ins, and
-offline parsers for `flake.lock` and `.drv`. Store builds, downloads, the Nix
-daemon, package installation, and whole-`nixpkgs` evaluation are outside the
-project scope.
+would split a UTF-8 character.
+
+### Compatibility target (Nix 2.18.1)
+
+MoonNix targets the **Nix 2.18.1** stable default language (without
+experimental features), using `nix-instantiate 2.18.1` and the official
+`NixOS/nix 2.18.1` `tests/lang/` suite (159 main cases: 11 `parse-okay`, 14
+`parse-fail`, 109 `eval-okay`, 25 `eval-fail`) as the conformance baseline.
+
+- **Syntax**: full Nix 2.18.1 grammar, adding indented strings (`''...''`
+  common-indentation stripping, escapes, and interpolation), `<search-path>`,
+  legacy unquoted URIs, legacy `let { body = ...; }`, and dynamic attribute
+  merging.
+- **Pure evaluation semantics**: complete Nix 2.18.1 lazy evaluation, lexical
+  vs. nested `with` lookup precedence, `__functor` / `__toString` / `outPath`,
+  `or` special cases, string context propagation, and `==` value equality.
+- **Standard built-ins**: all non-store, non-network Nix 2.18.1 `builtins`,
+  plus virtual-filesystem `import`, `readFile`, `pathExists`, and `readDir`.
+- **Explicit non-goals**: `/nix/store` sandbox builds and derivation
+  realization, network fetchers (`fetchurl`, `fetchTarball`, etc.), the Nix
+  daemon, native plugins, experimental features, and whole-`nixpkgs`
+  evaluation.
+
+Offline `flake.lock` and `.drv` inspection remain optional utilities after the
+Nix 2.18.1 language compatibility target is complete.
 
 ## Verify
 

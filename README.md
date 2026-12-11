@@ -1,6 +1,6 @@
 # MoonNix
 
-MoonNix evaluates Nix expressions and exports their values as JSON. The
+MoonNix evaluates Nix 2.18 expressions and exports their values as JSON. The
 interpreter is written in MoonBit and runs without a Nix installation.
 
 Install the [MoonBit toolchain](https://www.moonbitlang.com/download), clone this
