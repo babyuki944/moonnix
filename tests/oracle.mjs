@@ -106,6 +106,15 @@ if (!parseOnly) {
   let i = 0
   for (const expr of expressions) {
     const id = 'extra-'+(++i)
+    if (expr.startsWith('!parse ')) {
+      const input = expr.slice(7)
+      const moon = exec('moonrun',[binary,'ast','--expr',input])
+      const ref = local ? null : exec('nix-instantiate',['--parse','--expr',input])
+      const ok = moon.status===1 && /syntax error:/.test(moon.stdout+moon.stderr) &&
+        (!ref || (ref.status===1 && /syntax error/.test(ref.stderr)))
+      record(id, ok ? '' : 'expected syntax rejection: '+input)
+      continue
+    }
     const moon = exec('moonrun',[binary,'eval','--expr',expr])
     const ref = local ? null : exec('nix-instantiate',['--eval','--json','--strict','--option','pure-eval','true','--expr',expr])
     const difference = moon.status || ref?.status ? [expr,moon.stdout,ref?.stderr].join(' ').slice(0,240) :

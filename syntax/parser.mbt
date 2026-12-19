@@ -109,6 +109,9 @@ fn Parser::expression(self : Parser, minimum : Int32) -> Expr raise Diagnostic {
   defer {
     self.depth -= 1
   }
+  if self.current().kind is Word("or") && minimum != 81 {
+    raise Syntax(self.current().at, "unexpected 'or' outside an application")
+  }
   let mut left = self.prefix()
   let mut previous_non_associative = -1
   while true {

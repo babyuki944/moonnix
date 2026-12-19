@@ -65,3 +65,16 @@ test "nested with and functor capture lexical names" {
   let src = "let v=2; in with {v=9;}; with {x=3;}; { __functor = self: n: v + x + n; } 7"
   assert_eq(@moonnix.eval_to_json(src).stringify(), "12")
 }
+
+///|
+test "or is accepted as an application argument but not a standalone variable" {
+  try @moonnix.parse("let or = 4; in or") catch {
+    e => assert_true(Show::to_string(e).contains("unexpected 'or'"))
+  } noraise {
+    _ => fail("standalone or must be rejected")
+  }
+  assert_eq(
+    @moonnix.eval_to_json("let or = x: y: x || y; in (f: f true false) or").stringify(),
+    "true",
+  )
+}

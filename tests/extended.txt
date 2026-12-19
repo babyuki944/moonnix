@@ -75,7 +75,8 @@ let { body = x + 1; x = 3; }
 let x = 4; in with { x = 8; }; x
 with { n=3; }; with { n=4; }; n
 let a=1; in (rec { a=3; b=a; }).b
-let or = 4; in or
+!parse let or = 4; in or
+let or = x: y: x || y; in (f: f true false) or
 let id = x: x; in id 9
 let f = x: y: x - y; in f 5 2
 ({ a ? 3, b ? a }: a+b) {}
