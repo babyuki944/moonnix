@@ -1,4 +1,6 @@
 import {
+  "moonbit-community/toml",
+  "moonbitstack/moonregex",
   "babyuki944/moonnix/syntax",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
