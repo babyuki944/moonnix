@@ -262,6 +262,9 @@ fn Scanner::token(self : Scanner, depth : Int32) -> Token raise Diagnostic {
   if ch == '"' {
     return { kind: Text(self.read_text(depth)), at, }
   }
+  if self.matches("''") {
+    return { kind: Text(self.read_indented(depth)), at, }
+  }
   if self.starts_path() {
     return { kind: FilePath(self.read_path(depth)), at, }
   }
@@ -311,7 +314,11 @@ fn Scanner::token(self : Scanner, depth : Int32) -> Token raise Diagnostic {
 ///|
 fn lex(source : String) -> Array[Token] raise Diagnostic {
   let scanner : Scanner = {
-    source: source.iter().collect(),
+    source: source
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\r", new="\n")
+    .iter()
+    .collect(),
     offset: 0,
     line: 1,
     column: 1,
@@ -325,4 +332,98 @@ fn lex(source : String) -> Array[Token] raise Diagnostic {
     }
   }
   abort("unreachable")
+}
+
+///|
+// Keep interpolation tokens opaque until the common indent is known.
+// An escaped newline is content and does not start a physical line.
+fn Scanner::read_indented(
+  self : Scanner,
+  depth : Int32,
+) -> Array[TextToken] raise Diagnostic {
+  let at = self.position()
+  self.skip(2)
+  let lines : Array[(Int32, Array[TextToken])] = []
+  let mut minimum = self.source.length()
+  let mut first = true
+  while true {
+    let spaces = self.read_while(fn(c) { c == ' ' }).length()
+    let tokens : Array[TextToken] = []
+    let mut buf = StringBuilder()
+    let mut closing = false
+    while true {
+      guard self.peek() is Some(ch) else {
+        raise Syntax(at, "unterminated indented string")
+      }
+      if ch == '\n' {
+        self.skip(1)
+        break
+      } else if self.matches("'''") {
+        self.skip(3)
+        buf.write_string("''")
+      } else if self.matches("''$") {
+        self.skip(3)
+        buf.write_char('$')
+      } else if self.matches("''\\") {
+        self.skip(3)
+        guard self.peek() is Some(_) else {
+          raise Syntax(at, "incomplete escape")
+        }
+        buf.write_char(
+          match self.take() {
+            'n' => '\n'
+            'r' => '\r'
+            't' => '\t'
+            c => c
+          },
+        )
+      } else if self.matches("''") {
+        self.skip(2)
+        closing = true
+        break
+      } else if self.matches("${") {
+        tokens.push(Literal(buf.to_string()))
+        buf = StringBuilder()
+        tokens.push(Interpolation(self.read_interpolation(depth)))
+      } else {
+        buf.write_char(self.take())
+      }
+    }
+    let rest = buf.to_string()
+    let blank = tokens.is_empty() && rest.is_empty()
+    if !blank {
+      minimum = minimum.min(spaces)
+    }
+    if !blank || (!first && !closing) {
+      tokens.push(Literal(rest))
+      if !closing {
+        tokens.push(Literal("\n"))
+      }
+      lines.push((spaces, tokens))
+    }
+    if closing {
+      break
+    }
+    first = false
+  }
+  let parts : Array[TextToken] = []
+  let mut text = StringBuilder()
+  for line in lines {
+    let (spaces, tokens) = line
+    for _ in minimum..<spaces {
+      text.write_char(' ')
+    }
+    for part in tokens {
+      match part {
+        Literal(s) => text.write_string(s)
+        Interpolation(_) => {
+          parts.push(Literal(text.to_string()))
+          text = StringBuilder()
+          parts.push(part)
+        }
+      }
+    }
+  }
+  parts.push(Literal(text.to_string()))
+  parts
 }
