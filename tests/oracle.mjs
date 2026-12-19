@@ -87,6 +87,17 @@ function check(id, path) {
   return compare(JSON.parse(moon.stdout),xml ? ref.stdout : JSON.parse(ref.stdout))
 }
 
+// Inventory functions separately from the differential pass rate. A name
+// match says nothing about semantic compatibility.
+if (!parseOnly && !local) {
+  const expr = 'builtins.filter (k: builtins.isFunction (builtins.getAttr k builtins)) (builtins.attrNames builtins)'
+  const upstream = JSON.parse(exec('nix-instantiate',['--eval','--strict','--json','--expr',expr]).stdout)
+  const own = JSON.parse(exec('moonrun',[binary,'eval','--expr',expr]).stdout)
+  console.log('MoonNix callable builtins: '+own.length)
+  console.log('Only in Nix: '+upstream.filter(k=>!own.includes(k)).join(', '))
+  console.log('Only in MoonNix: '+own.filter(k=>!upstream.includes(k)).join(', '))
+  assert(own.length>=60)
+}
 const rows = []
 function record(id,difference) {
   if (difference) console.log(id,difference.replaceAll('\n',' '))

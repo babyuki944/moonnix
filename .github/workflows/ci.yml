@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
@@ -28,6 +28,8 @@ jobs:
           git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- ':(glob)**/pkg.generated.mbti')"
       - run: moon build --target wasm
+      - name: Run reproducible Wasm benchmarks
+        run: moon bench --release --target wasm --deny-warn
       - name: Install the Nix reference evaluator
         run: |
           sudo apt-get update -qq
