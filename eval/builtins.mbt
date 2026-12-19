@@ -30,6 +30,31 @@ fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
       "unsafeDiscardOutputDependency",
       context_op("unsafeDiscardOutputDependency"),
     ),
+    ("groupBy", collection("groupBy", 2)),
+    ("partition", collection("partition", 2)),
+    ("concatMap", collection("concatMap", 2)),
+    ("sort", collection("sort", 2)),
+    ("mapAttrs", collection("mapAttrs", 2)),
+    ("zipAttrsWith", collection("zipAttrsWith", 2)),
+    ("catAttrs", collection("catAttrs", 2)),
+    ("genList", collection("genList", 2)),
+    ("functionArgs", collection("functionArgs", 1)),
+    ("genericClosure", collection("genericClosure", 1)),
+    ("lessThan", collection("lessThan", 2)),
+    ("add", collection("add", 2)),
+    ("sub", collection("sub", 2)),
+    ("mul", collection("mul", 2)),
+    ("div", collection("div", 2)),
+    ("bitAnd", collection("bitAnd", 2)),
+    ("bitOr", collection("bitOr", 2)),
+    ("bitXor", collection("bitXor", 2)),
+    ("floor", collection("floor", 1)),
+    ("ceil", collection("ceil", 1)),
+    ("isNull", collection("isNull", 1)),
+    ("isBool", collection("isBool", 1)),
+    ("isFloat", collection("isFloat", 1)),
+    ("isPath", collection("isPath", 1)),
+    ("isFunction", collection("isFunction", 1)),
     ("map", builtin(2, map_list)),
     ("filter", builtin(2, filter_list)),
     ("foldl'", builtin(3, fold_list)),
@@ -74,7 +99,10 @@ fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
     fields[name] = ready(at, Primitive(definition, []))
   }
   let globals = Map([("builtins", ready(at, Set(fields)))])
-  for name in ["map", "removeAttrs", "throw", "toString"] {
+  for key, value in fields {
+    globals["__" + key] = value
+  }
+  for name in ["map", "removeAttrs", "throw", "toString", "isNull"] {
     globals[name] = fields[name]
   }
   globals
