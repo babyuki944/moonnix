@@ -1,0 +1,16 @@
+{
+  "version": 7,
+  "root": "project",
+  "nodes": {
+    "project": { "inputs": { "lib": "lib_2", "shared": ["lib", "shared"] } },
+    "lib_2": {
+      "inputs": { "shared": "core" },
+      "locked": { "type": "path", "path": "./lib" },
+      "original": { "type": "path", "path": "./lib" }
+    },
+    "core": {
+      "locked": { "type": "path", "path": "./core" },
+      "original": { "type": "path", "path": "./core" }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import {
+  "babyuki944/moonnix/flake",
   "babyuki944/moonnix/vfs",
   "moonbitlang/core/encoding/utf8",
   "babyuki944/moonnix/eval",

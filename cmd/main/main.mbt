@@ -7,6 +7,7 @@ let usage : String =
   #|  moon run cmd/main -- ast --expr '{ a = 1; }.a'
   #|  moon run cmd/main -- eval --file examples/multi/main.nix
   #|  moon run cmd/main -- eval --root examples/multi --expr 'import ./defaults.nix'
+  #|  moon run cmd/main -- lock --file examples/flake.lock
   #|  moon run cmd/main -- --version
 
 ///|
@@ -23,6 +24,13 @@ fn run(
   root? : String,
   variables~ : Map[String, String] = Map([]),
 ) -> Unit {
+  if command == "lock" {
+    let graph = @moonnix.parse_flake_lock(source) catch {
+      err => cli_error(label + ": " + Show::to_string(err), 1)
+    }
+    println(ToJson::to_json(graph).stringify(indent=2, escape_slash=false))
+    return
+  }
   let result = try {
     if command == "eval" {
       if root is Some(dir) {
@@ -53,7 +61,7 @@ fn main {
       run(command, source, "<expression>")
     ["eval", "--root", root, "--expr", source] =>
       run("eval", source, "expression.nix", root=absolute(root))
-    ["eval" | "ast" as command, "--file", path, .. options] => {
+    ["eval" | "ast" | "lock" as command, "--file", path, .. options] => {
       let variables = Map([])
       match options {
         [] => ()
@@ -65,6 +73,6 @@ fn main {
       }
       run(command, source, path, root=@vfs.dir(absolute(path)), variables~)
     }
-    _ => cli_error("Expected eval or ast with --expr or --file.\n\n\{usage}", 2)
+    _ => cli_error("Expected eval, ast or lock.\n\n\{usage}", 2)
   }
 }

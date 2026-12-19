@@ -57,3 +57,9 @@ pub fn eval_files(
   }
   eval_in(source, filename, files)
 }
+
+///|
+/// Resolve input references in a version 7 flake.lock document.
+pub fn parse_flake_lock(source : String) -> @flake.Graph raise @flake.LockError {
+  @flake.parse(source)
+}

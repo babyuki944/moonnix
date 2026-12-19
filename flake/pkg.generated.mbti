@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/flake"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn parse(String) -> Graph raise LockError
+
+// Errors
+pub(all) suberror LockError {
+  InvalidLock(String)
+}
+pub impl Show for LockError
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Graph {
+  version : Int32
+  root : String
+  nodes : Map[String, @json.Json]
+  edges : Map[String, Map[String, String]]
+  orphans : Array[String]
+}
+
+// Type aliases
+
+// Traits
