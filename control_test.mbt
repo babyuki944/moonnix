@@ -48,3 +48,12 @@ test "derivation metadata is lazy but no store paths are synthesized" {
     _ => fail("unexpected output path")
   }
 }
+
+///|
+test "output placeholders are deterministic without store access" {
+  assert_eq(
+    @moonnix.eval_to_json("placeholder \"out\""),
+    Json::string("/1rz4g4znpzjwh1xymhjpm42vipw92pr73vdgl6xs1hycac8kf2n9"),
+  )
+  assert_eq(@moonnix.eval_to_json("builtins.break 42").stringify(), "42")
+}

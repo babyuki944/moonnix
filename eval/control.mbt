@@ -126,3 +126,25 @@ fn control(
     }
   })
 }
+
+///|
+// Nix encodes five-bit groups in descending order. This is a label
+// for a future output, never a claim that a store object exists.
+fn output_placeholder(name : String) -> Value {
+  let bytes = @crypto.sha256(@utf8.encode("nix-output:" + name))
+  let alphabet = "0123456789abcdfghijklmnpqrsvwxyz".to_array()
+  let result = StringBuilder()
+  result.write_char('/')
+  for i in 0..<52 {
+    let bit = (51 - i) * 5
+    let index = bit / 8
+    let high = if index + 1 < bytes.length() {
+      bytes[index + 1].to_int()
+    } else {
+      0
+    }
+    let word = bytes[index].to_int() + high * 256
+    result.write_char(alphabet[(word >> (bit % 8)) % 32])
+  }
+  Str(result.to_string())
+}

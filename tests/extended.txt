@@ -96,3 +96,8 @@ toString { __toString = self: "hello"; }
 ''  hello ${"world"}''
 ''  a''\nb''
 https://example.org/test.nix
+
+# Strict mode with no debugger or Nix store
+builtins.break 42
+placeholder "out"
+builtins.placeholder "dev"
