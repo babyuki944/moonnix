@@ -71,4 +71,4 @@ const active = rows.filter(x => !x.excluded)
 const passed = active.filter(x => !x.difference).length
 console.log((local ? 'Local status only' : 'Nix 2.18.1')+': '+passed+'/'+active.length+' matched, '+(rows.length-active.length)+' excluded')
 writeFileSync('_build/oracle.json', JSON.stringify(rows,null,2)+'\n')
-if (parseOnly && passed !== active.length) process.exitCode = 1
+if (active.some(row => row.id.startsWith('parse-') && row.difference)) process.exitCode = 1

@@ -82,3 +82,13 @@ fn expect_integer(
   }
   result
 }
+
+///|
+/// Names available to a closed expression without a with-scope.
+pub fn global_names() -> Array[String] {
+  primitives(start_position()).keys().collect() +
+  [
+    "__curPos", "__nixPath", "import", "scopedImport", "baseNameOf", "dirOf", "abort",
+    "isNull", "derivation", "placeholder",
+  ]
+}

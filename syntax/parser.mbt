@@ -92,17 +92,8 @@ fn binary_power(operator : String) -> Int32 {
 ///|
 fn starts_argument(kind : TokenKind) -> Bool {
   match kind {
-    Word(
-      "then"
-      | "else"
-      | "in"
-      | "or"
-      | "inherit"
-      | "if"
-      | "let"
-      | "with"
-      | "assert",
-    ) => false
+    Word("then" | "else" | "in" | "inherit" | "if" | "let" | "with" | "assert") =>
+      false
     Word(_) | Number(_) | Text(_) | FilePath(_) | Symbol("(" | "[" | "{") =>
       true
     _ => false
@@ -270,10 +261,14 @@ fn Parser::prefix(self : Parser) -> Expr raise Diagnostic {
       self.expect_symbol(";")
       With(scope, self.expression(0))
     }
-    Word("let") => {
-      let bindings = self.bindings("in")
-      Let(bindings, self.expression(0))
-    }
+    Word("let") =>
+      if self.eat_symbol("{") {
+        let scope : Expr = { at, kind: AttrSet(true, self.bindings("}")), }
+        Select(scope, [literal_name(at, "body")], None)
+      } else {
+        let bindings = self.bindings("in")
+        Let(bindings, self.expression(0))
+      }
     Word("rec") => {
       self.expect_symbol("{")
       AttrSet(true, self.bindings("}"))
@@ -379,7 +374,7 @@ fn Parser::bindings(
       bindings.push(Assign(at, path, value))
     }
   }
-  bindings
+  merge_bindings(bindings, 0)
 }
 
 ///|

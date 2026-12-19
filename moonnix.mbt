@@ -23,5 +23,7 @@ pub fn eval_to_json(source : String) -> Json raise @syntax.Diagnostic {
 ///|
 /// Encode a parsed syntax tree and its locations as JSON.
 pub fn ast_to_json(source : String) -> Json raise @syntax.Diagnostic {
-  ToJson::to_json(parse(source))
+  let expr = parse(source)
+  @syntax.resolve(expr, @eval.global_names())
+  ToJson::to_json(expr)
 }

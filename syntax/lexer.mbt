@@ -161,6 +161,9 @@ fn Scanner::read_path(
       break
     }
   }
+  if text.to_string().has_suffix("/") {
+    raise Syntax(self.position(), "path has a trailing slash")
+  }
   parts.push(Literal(text.to_string()))
   parts
 }
@@ -264,6 +267,30 @@ fn Scanner::token(self : Scanner, depth : Int32) -> Token raise Diagnostic {
   }
   if self.matches("''") {
     return { kind: Text(self.read_indented(depth)), at, }
+  }
+  if ch == '<' {
+    let mut i = 1
+    while self.peek(ahead=i) is Some(c) && (path_char(c) || c == '/') {
+      i += 1
+    }
+    if i > 1 && self.peek(ahead=i) == Some('>') {
+      self.skip(1)
+      let key = self.read_while(fn(c) { c != '>' })
+      self.skip(1)
+      return { kind: FilePath([Literal("<" + key + ">")]), at, }
+    }
+  }
+  if letter(ch) {
+    let mut i = 1
+    while self.peek(ahead=i) is Some(c) && path_char(c) && c != '_' {
+      i += 1
+    }
+    if self.peek(ahead=i) == Some(':') &&
+      self.peek(ahead=i + 1) is Some(c) &&
+      uri_char(c) {
+      let uri = self.read_while(uri_char)
+      return { kind: Text([Literal(uri)]), at, }
+    }
   }
   if self.starts_path() {
     return { kind: FilePath(self.read_path(depth)), at, }
@@ -426,4 +453,9 @@ fn Scanner::read_indented(
   }
   parts.push(Literal(text.to_string()))
   parts
+}
+
+///|
+fn uri_char(c : Char) -> Bool {
+  path_char(c) || "!$%&'*,:=@~/?#".contains_char(c)
 }

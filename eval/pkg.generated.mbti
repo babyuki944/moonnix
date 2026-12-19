@@ -9,6 +9,8 @@ import {
 // Values
 pub fn evaluate(@syntax.Expr) -> Value raise @syntax.Diagnostic
 
+pub fn global_names() -> Array[String]
+
 // Errors
 
 // Types and methods

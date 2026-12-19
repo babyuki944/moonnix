@@ -9,6 +9,8 @@ import {
 // Values
 pub fn parse(String) -> Expr raise Diagnostic
 
+pub fn resolve(Expr, Array[String]) -> Unit raise Diagnostic
+
 // Errors
 #derive(@debug.Debug)
 pub(all) suberror Diagnostic {
