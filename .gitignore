@@ -9,3 +9,9 @@ target
 /12.*.md
 /local/
 /*申报书*.md
+
+plan.md
+**/*申报书*
+.env
+.env.*
+credentials.json
