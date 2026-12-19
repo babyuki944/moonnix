@@ -9,6 +9,8 @@ let usage : String =
   #|  moon run cmd/main -- eval --root examples/multi --expr 'import ./defaults.nix'
   #|  moon run cmd/main -- lock --file examples/flake.lock
   #|  moon run cmd/main -- drv --file examples/demo.drv
+  #|  moon run cmd/main -- show --expr '[ null (n: n) ]'
+  #|  moon run cmd/main -- eval --file main.nix -I lib -I dep=vendor/dep
   #|  moon run cmd/main -- --version
 
 ///|
@@ -24,7 +26,25 @@ fn run(
   label : String,
   root? : String,
   variables~ : Map[String, String] = Map([]),
+  includes~ : Array[(String, String)] = [],
 ) -> Unit {
+  if command == "show" {
+    let pretty = try {
+      if root is Some(dir) {
+        @moonnix.render_in(
+          source,
+          absolute(label),
+          host_files(dir, variables, includes),
+        )
+      } else {
+        @moonnix.eval(source).render()
+      }
+    } catch {
+      err => cli_error(label + ": " + Show::to_string(err), 1)
+    }
+    println(pretty)
+    return
+  }
   if command == "drv" {
     let description = @moonnix.parse_drv(source) catch {
       err => cli_error(label + ": " + Show::to_string(err), 1)
@@ -47,7 +67,7 @@ fn run(
         let filename = @vfs.clean(
           dir + "/" + @vfs.base(label.replace_all(old="\\", new="/")),
         )
-        @moonnix.eval_in(source, filename, host_files(dir, variables))
+        @moonnix.eval_in(source, filename, host_files(dir, variables, includes))
       } else {
         @moonnix.eval_to_json(source)
       }
@@ -67,22 +87,46 @@ fn main {
   match args[1:] {
     [] | ["--help" | "-h"] => println(usage)
     ["--version" | "-V"] => println("MoonNix \{@moonnix.version}")
-    ["eval" | "ast" as command, "--expr", source] =>
+    ["eval" | "show" | "ast" as command, "--expr", source] =>
       run(command, source, "<expression>")
     ["eval", "--root", root, "--expr", source] =>
       run("eval", source, "expression.nix", root=absolute(root))
-    ["eval" | "ast" | "lock" | "drv" as command, "--file", path, .. options] => {
+    [
+      "eval"
+      | "show"
+      | "ast"
+      | "lock"
+      | "drv" as command,
+      "--file",
+      path,
+      .. options,
+    ] => {
       let variables = Map([])
-      match options {
-        [] => ()
-        ["--env", key] => variables[key] = @env.get_env_var(key).unwrap_or("")
-        _ => cli_error("Expected --env NAME", 2)
+      let dir = @vfs.dir(absolute(path))
+      let includes = []
+      if options.length() % 2 != 0 {
+        cli_error("Expected a value for each file option", 2)
+      }
+      for i in 0..<(options.length() / 2) {
+        let key = options[i * 2 + 1]
+        match options[i * 2] {
+          "--env" => variables[key] = @env.get_env_var(key).unwrap_or("")
+          "--nix-lib" => variables["NIX_LIB"] = @vfs.clean(dir + "/" + key)
+          "-I" => {
+            let (prefix, rel) = match key.split_once("=") {
+              Some((name, value)) => (name.to_owned(), value.to_owned())
+              None => ("", key)
+            }
+            includes.push((prefix, @vfs.clean(dir + "/" + rel)))
+          }
+          _ => cli_error("Expected -I DIR, --nix-lib DIR or --env NAME", 2)
+        }
       }
       let source = @fs.read_file_to_string(path) catch {
         @fs.IOError(reason) => cli_error("\{path}: \{reason}", 1)
       }
-      run(command, source, path, root=@vfs.dir(absolute(path)), variables~)
+      run(command, source, path, root=dir, variables~, includes~)
     }
-    _ => cli_error("Expected eval, ast, lock or drv.\n\n\{usage}", 2)
+    _ => cli_error("Expected eval, show, ast, lock or drv.\n\n\{usage}", 2)
   }
 }

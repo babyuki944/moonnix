@@ -67,12 +67,13 @@ function check(id, path) {
   const ref = local ? null : exec('nix-instantiate',refArgs)
   if (ref && ref.status !== Number(fail)) return 'oracle: '+ref.stderr.slice(-300)
   const params = ['--file',path]
+  if (id==='eval-okay-search-path') params.push('-I','dir1','-I','dir2','-I','dir5=dir3','-I','dir3','-I','dir4','--nix-lib','nix')
   if (paths) params.push('--env','HOME')
   if (id==='eval-okay-getenv') params.push('--env','TEST_VAR')
   const input = id === 'eval-okay-pathexists' ? ['--root',root,'--expr','import ./lang/'+id+'.nix'] :
     xml ? ['--root',dir,'--expr','builtins.toXML (import ./'+id+'.nix)'] :
     auto ? ['--root',dir,'--expr','((import ./'+id+'.nix) { lib = import ./lib.nix; xyzzy = "xyzzy!"; }).result'] : params
-  const moon = exec('moonrun',[binary,parse?'ast':'eval',...input])
+  const moon = exec('moonrun',[binary,parse?'ast':display?'show':'eval',...input])
   if (moon.status !== Number(fail)) return 'exit '+moon.status+': '+(moon.stdout+moon.stderr).slice(0,240)
   if (fail) {
     const msg = (moon.stdout+moon.stderr).split('\n')[0]
@@ -82,7 +83,8 @@ function check(id, path) {
   }
   if (parse) return JSON.parse(moon.stdout).kind ? '' : 'empty AST'
   if (!ref) return ''
-  return compare(JSON.parse(moon.stdout),xml || display ? ref.stdout : JSON.parse(ref.stdout))
+  if (display) return compare(moon.stdout.trimEnd(),ref.stdout.trimEnd())
+  return compare(JSON.parse(moon.stdout),xml ? ref.stdout : JSON.parse(ref.stdout))
 }
 
 const rows = []

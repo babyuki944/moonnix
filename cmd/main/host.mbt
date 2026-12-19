@@ -59,7 +59,11 @@ fn file_kind(root : String, path : String) -> String? {
 ///|
 // The CLI exposes the entry directory for trusted local configurations.
 // Use the memory API for untrusted input, without granting host access.
-fn host_files(root : String, variables : Map[String, String]) -> @vfs.Files {
+fn host_files(
+  root : String,
+  variables : Map[String, String],
+  includes : Array[(String, String)],
+) -> @vfs.Files {
   {
     read: path => {
       if file_kind(root, path) != Some("regular") {
@@ -77,6 +81,10 @@ fn host_files(root : String, variables : Map[String, String]) -> @vfs.Files {
       )
     },
     variables,
-    search: [("", root)],
+    search: if includes.is_empty() {
+      [("", root)]
+    } else {
+      includes
+    },
   }
 }

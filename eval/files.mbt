@@ -55,6 +55,12 @@ fn find_file(
       return path
     }
   }
+  if key.has_prefix("nix/") && files.variables.get("NIX_LIB") is Some(lib) {
+    let candidate = @vfs.clean(lib + "/" + key[4:].to_owned())
+    if (files.kind)(candidate) is Some(_) {
+      return candidate
+    }
+  }
   raise @syntax.Catchable(at, "file not found in search path: " + key)
 }
 

@@ -34,6 +34,7 @@ pub enum Value {
   Closure(@syntax.Parameter, @syntax.Expr, Environment)
   Primitive(Builtin, Array[Thunk])
 }
+pub fn Value::render(Self) -> String raise @syntax.Diagnostic
 pub fn Value::to_json(Self) -> @json.Json raise @syntax.Diagnostic
 pub fn Value::type_name(Self) -> String
 

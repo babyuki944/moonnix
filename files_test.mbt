@@ -49,3 +49,22 @@ test "memory file hash and normalization" {
     @moonnix.eval_to_json("builtins.hashString \"sha256\" \"abc\""),
   )
 }
+
+///|
+test "search roots can be shadowed lexically" {
+  let files = Map([
+    ("main.nix", "let __nixPath=[{path=./b;}]; in import <item.nix>"),
+    ("a/item.nix", "1"),
+    ("b/item.nix", "2"),
+  ])
+  assert_eq(
+    @moonnix.eval_files(files, "main.nix", search=[("", "/a")]).stringify(),
+    "2",
+  )
+}
+
+///|
+test "display functions and finite references to cyclic values" {
+  let s = @moonnix.eval("[ (n: n) (let x=[x]; in x) ]").render()
+  assert_eq(s, "[ <LAMBDA> [ [ «repeated» ] ] ]")
+}

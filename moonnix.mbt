@@ -69,3 +69,13 @@ pub fn parse_flake_lock(source : String) -> @flake.Graph raise @flake.LockError 
 pub fn parse_drv(source : String) -> @drv.Derivation raise @drv.ParseError {
   @drv.parse(source)
 }
+
+///|
+/// Display values such as functions that have no JSON representation.
+pub fn render_in(
+  source : String,
+  filename : String,
+  files : @vfs.Files,
+) -> String raise @syntax.Diagnostic {
+  @eval.evaluate(parse(source), filename~, files~).render()
+}
