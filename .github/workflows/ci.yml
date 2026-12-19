@@ -21,6 +21,12 @@ jobs:
       - run: moon update
       - run: moon check --deny-warn
       - run: moon test --deny-warn
+      - name: Run package guide and CLI examples
+        run: |
+          moon test README.mbt.md --deny-warn
+          moon run cmd/main -- eval --file examples/multi/main.nix
+          moon run cmd/main -- lock --file examples/flake.lock
+          moon run cmd/main -- drv --file examples/demo.drv
       - run: moon fmt --check
       - name: Check generated interfaces
         run: |
@@ -28,8 +34,14 @@ jobs:
           git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- ':(glob)**/pkg.generated.mbti')"
       - run: moon build --target wasm
+      - name: Verify browser exports and diagnostics
+        run: node tests/web.mjs
       - name: Run reproducible Wasm benchmarks
         run: moon bench --release --target wasm --deny-warn
+      - name: Verify the distribution file list
+        run: node tests/release.mjs
+      - name: Check native CLI imports
+        run: moon run cmd/main --target native --deny-warn -- eval --file examples/multi/main.nix
       - name: Install the Nix reference evaluator
         run: |
           sudo apt-get update -qq

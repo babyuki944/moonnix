@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/examples/web"
+
+// Values
+pub fn push_scalar(Int32) -> Unit
+
+pub fn read_scalar(Int32) -> Int32
+
+pub fn reset() -> Unit
+
+pub fn run_nix(Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoonNix · Expression lab</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#e6eaef; background:#0c141c; font:16px/1.55 system-ui,sans-serif }
+main { max-width:1160px; margin:6vh auto; padding:0 4vw }
+header,nav,footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+header { border-bottom:1px solid #314050; padding:14px 0 24px }
+strong { font-size:20px; letter-spacing:-.04em }
+strong:before { content:""; display:inline-block; width:18px; height:18px; border-radius:100%; box-shadow:-6px 3px 0 #9de6cf; margin:0 15px 0 7px; transform:rotate(-22deg) }
+small,footer,p { color:#a5b6c7 }
+h1 { font-size:clamp(32px,5vw,54px); font-weight:540; line-height:1.1; letter-spacing:-.055em; margin:48px 0 12px }
+p { margin:0 0 32px }
+button,select { font:inherit; padding:8px 14px; border-radius:7px; background:#172634; border:1px solid #344756; color:inherit; cursor:pointer }
+button { font-weight:650; background:#9de6cf; color:#0e2f29 }
+button:disabled { opacity:.5 }
+section { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:14px 0 }
+article { min-width:0; background:#121e29; border:1px solid #283c4d; border-radius:12px; overflow:hidden }
+label { display:block; font:600 13px system-ui; color:#9eafc0; padding:16px; border-bottom:1px solid #283c4d }
+textarea,pre { display:block; width:100%; min-height:300px; border:0; margin:0; background:transparent; font:15px/1.7 Consolas,monospace; padding:20px; color:#e7edf3; white-space:pre-wrap; overflow-wrap:anywhere }
+textarea { resize:vertical; tab-size:2 }
+:focus-visible { outline:2px solid #9de6cf; outline-offset:-2px }
+pre { color:#aae5cd }
+footer { font-size:13px }
+@media(max-width:720px){ section{grid-template-columns:1fr} textarea,pre{min-height:180px} }
+</style>
+<main>
+<header><strong>MoonNix</strong><small>MoonBit / WebAssembly</small></header>
+<h1>Try a Nix expression</h1>
+<p>Change the port, inspect the syntax tree or try evaluating the unused field. Your input stays in this tab.</p>
+<nav>
+<select id="mode" aria-label="Output format"><option value="0">JSON result</option><option value="1">Syntax tree</option><option value="2">Nix display</option></select>
+<button id="run" disabled>Run expression ↵</button>
+</nav>
+<section>
+<article><label for="source">Expression</label>
+<textarea id="source" spellcheck="false" autocomplete="off">let
+  config = rec {
+    port = 8080;
+    ports = [ port (port + 1) ];
+    unused = throw "Not needed";
+  };
+in config.ports</textarea></article>
+<article><label for="result">Output</label><pre id="result" aria-live="polite">Loading Wasm…</pre></article>
+</section>
+<footer><span>Ctrl / ⌘ + Enter to run</span><span>No host files or network access from Nix</span></footer>
+</main>
+<script type="module">
+import {loadMoonNix} from './bridge.mjs'
+const source = document.querySelector('#source')
+const result = document.querySelector('#result')
+const mode = document.querySelector('#mode')
+const button = document.querySelector('#run')
+try {
+  const response = await fetch('./web.wasm')
+  if (!response.ok) throw Error('Build the Wasm module first.')
+  const run = await loadMoonNix(await response.arrayBuffer())
+  const refresh = () => {
+    try { result.textContent = run(source.value, Number(mode.value)) }
+    catch (error) { result.textContent = error.message }
+  }
+  button.disabled = false
+  button.onclick = mode.onchange = refresh
+  source.onkeydown = event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      refresh()
+    }
+  }
+  refresh()
+} catch (error) { result.textContent = error.message }
+</script>
+</html>

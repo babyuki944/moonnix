@@ -1,105 +1,180 @@
 # MoonNix
 
-MoonNix evaluates Nix configuration expressions in memory. It provides a
-MoonBit library and a command-line tool for evaluating small configurations,
-checking syntax, and inspecting a syntax tree on machines with MoonBit.
+MoonNix runs a lazy Nix evaluator and two offline file readers in MoonBit.
+The default backend is Wasm. The library works without a system Nix installation.
 
-## Run
+## Get started
+
+From a [source checkout](https://github.com/babyuki944/moonnix), run
 
 ```sh
 moon update
 moon run cmd/main -- eval --expr 'let x = 6; in x * 7'
 moon run cmd/main -- eval --file examples/demo.nix
-moon run cmd/main -- ast --file examples/demo.nix
-moon run cmd/main -- --help
 ```
 
-`eval` forces the returned data to produce JSON. Indicate which data you need
-with selectors such as `config.port` to keep unrelated fields lazy. `ast` prints
-the parsed tree and its source positions. Both report line and column numbers
-with a source excerpt and a non-zero status on failure.
+The first result is `42`. The second shows a health endpoint, three ports
+and a readiness flag. After the registry release, add the module to an
+existing MoonBit project with `moon add babyuki944/moonnix`. Include
+`"babyuki944/moonnix"` in the importing package's `moon.pkg` import block.
 
-The library entry points are `parse`, `ast_to_json`, `eval`, and
-`eval_to_json`. The value returned by `eval` retains lazy set and list members.
-Call its `to_json()` method to force those members.
+The examples below run with `moon test README.mbt.md --deny-warn`.
+
+## Select a field before converting to JSON
+
+`eval` returns a lazy value. `eval_to_json` forces the selected result.
+Select only the part you need when a set contains functions, recursive
+references or expensive computations.
 
 ```mbt check
 ///|
-test {
-  let source =
+test "project a port without evaluating a failing field" {
+  let src =
     #|let settings = { port = 8080; unused = throw "skip this"; };
     #|in settings.port
-  assert_eq(@moonnix.eval_to_json(source).stringify(), "8080")
+  assert_eq(@moonnix.eval_to_json(src).stringify(), "8080")
+  assert_eq(@moonnix.eval("n: n + 1").type_name(), "lambda")
 }
 ```
 
-## Language coverage
+## Parse and diagnose
 
-- Signed 64-bit integers, finite floating-point numbers, booleans, null, lists,
-  sets, ordinary interpolated strings, and path literals.
-- Recursive sets and `let`, dotted and computed attribute names, `inherit`,
-  `with`, conditionals, assertions, closures, and set arguments with defaults,
-  `...`, and aliases. Attribute selection supports `or` and `?`.
-- Core operator precedence and short-circuit evaluation. Thunks cache
-  successfully evaluated values. Active thunks detect self-reference and
-  evaluation limits bound growing recursion and deeply nested results.
+`parse` accepts open syntax fragments. `ast_to_json` additionally checks
+lexical names for a closed expression. Positions use one-based lines and columns.
 
-The interpreter recognizes 30 functions in `builtins`.
-
-| Area | Functions |
-| --- | --- |
-| Lists | `map`, `filter`, `foldl'`, `length`, `head`, `tail`, `elemAt`, `elem`, `any`, `all`, `concatLists` |
-| Sets | `attrNames`, `attrValues`, `getAttr`, `hasAttr`, `listToAttrs`, `intersectAttrs`, `removeAttrs` |
-| Strings and JSON | `concatStringsSep`, `stringLength`, `substring`, `toString`, `toJSON`, `fromJSON` |
-| Types and errors | `typeOf`, `isAttrs`, `isList`, `isString`, `isInt`, `throw` |
-
-Path values currently retain their source spelling and serialize as strings.
-String operations use UTF-8 byte offsets and report an error when a substring
-would split a UTF-8 character.
-
-### Compatibility target (Nix 2.18.1)
-
-MoonNix targets the **Nix 2.18.1** stable default language (without
-experimental features), using `nix-instantiate 2.18.1` and the official
-`NixOS/nix 2.18.1` `tests/lang/` suite (159 main cases: 11 `parse-okay`, 14
-`parse-fail`, 109 `eval-okay`, 25 `eval-fail`) as the conformance baseline.
-
-- **Syntax**: full Nix 2.18.1 grammar, adding indented strings (`''...''`
-  common-indentation stripping, escapes, and interpolation), `<search-path>`,
-  legacy unquoted URIs, legacy `let { body = ...; }`, and dynamic attribute
-  merging.
-- **Pure evaluation semantics**: complete Nix 2.18.1 lazy evaluation, lexical
-  vs. nested `with` lookup precedence, `__functor` / `__toString` / `outPath`,
-  `or` special cases, string context propagation, and `==` value equality.
-- **Standard built-ins**: all non-store, non-network Nix 2.18.1 `builtins`,
-  plus virtual-filesystem `import`, `readFile`, `pathExists`, and `readDir`.
-- **Explicit non-goals**: `/nix/store` sandbox builds and derivation
-  realization, network fetchers (`fetchurl`, `fetchTarball`, etc.), the Nix
-  daemon, native plugins, experimental features, and whole-`nixpkgs`
-  evaluation.
-
-Offline `flake.lock` and `.drv` inspection remain optional utilities after the
-Nix 2.18.1 language compatibility target is complete.
-
-## Verify
-
-```sh
-moon check --deny-warn
-moon test --deny-warn
-moon fmt --check
-moon build --target wasm
-moon run --deny-warn tests/compare.mbtx --moon-only
+```mbt check
+///|
+test "inspect a position and report a syntax error" {
+  assert_eq(@moonnix.parse("\n  42").at.column, 3)
+  let source = "let x = ; in x"
+  try @moonnix.ast_to_json(source) catch {
+    error => assert_true(error.render(source).contains("^"))
+  } noraise {
+    _ => fail("expected a syntax error")
+  }
+}
 ```
 
-The comparison tool exercises the built Wasm executable against 45 independent
-expression cases and the configuration file example. With Nix installed, run
-`moon run --deny-warn tests/compare.mbtx` to compare every result to
-`nix-instantiate --eval --strict --json` as well. GitHub Actions runs this mode
-and checks the generated MoonBit interfaces.
+## Evaluate several files without host IO
 
-MoonNix is an independent implementation under Apache-2.0. The public Nix
-manual documents the language rules and standard built-ins.
-[Language constructs](https://nix.dev/manual/nix/latest/language/syntax),
-[operators](https://nix.dev/manual/nix/latest/language/operators),
-[built-ins](https://nix.dev/manual/nix/latest/language/builtins),
-and [the reference evaluator](https://nix.dev/manual/nix/latest/command-ref/nix-instantiate).
+`eval_files` takes a snapshot of UTF-8 text files. Paths are relative to the
+importing file. Directory imports select `default.nix` and ordinary imports
+share a cache for that evaluation. `scopedImport` can inject bindings.
+
+```mbt check
+///|
+test "overlay defaults and load a named search root" {
+  let files = Map([
+    ("app/main.nix", "let d = import ./defaults; in d.port + (import <offset>)"),
+    ("app/defaults/default.nix", "{ port = 8080; }"),
+    ("settings/offset.nix", "1"),
+  ])
+  let value = @moonnix.eval_files(files, "app/main.nix", search=[
+    ("offset", "/settings/offset.nix"),
+  ])
+  assert_eq(value.stringify(), "8081")
+}
+```
+
+For binary reads, directory entries or a trace callback, use `eval_in` with
+a `babyuki944/moonnix/vfs.Files` value. The host controls all reads and
+environment variables. `render_in` and `Value::render` can display non-JSON
+values such as functions and repeated references.
+
+## Check a lock and inspect a derivation
+
+A version 7 graph exposes its raw `nodes`, resolved `edges` and disconnected
+`orphans`. A follows path starts at the root. A reference back to the root is
+valid. A follows path that cannot resolve is an error.
+
+```mbt check
+///|
+test "resolve a shared lock input" {
+  let source =
+    #|{"version":7,"root":"r","nodes":{"r":{"inputs":{"lib":"v1","copy":["lib"]}},"v1":{}}}
+  let graph = @moonnix.parse_flake_lock(source)
+  assert_eq(graph.edges[graph.root]["copy"], "v1")
+}
+```
+
+The classic `Derive(...)` reader returns the output records, input
+derivations, source paths, target system, builder, arguments and environment.
+It does not run a builder. Treat environment values as sensitive data.
+
+```mbt check
+///|
+test "inspect a build description" {
+  let source =
+    #|Derive([("out","/example","","")],[],[],"x86_64-linux","/bin/sh",["-e"],[("name","demo")])
+  let info = @moonnix.parse_drv(source)
+  assert_eq(info.system, "x86_64-linux")
+  assert_eq(info.env["name"], "demo")
+}
+```
+
+## CLI and browser
+
+| Command | Result |
+| --- | --- |
+| `moon run cmd/main -- eval --file examples/multi/main.nix` | JSON after importing defaults |
+| `moon run cmd/main -- ast --file examples/demo.nix` | Syntax tree with positions |
+| `moon run cmd/main -- show --expr 'n: n'` | `<LAMBDA>` |
+| `moon run cmd/main -- lock --file examples/flake.lock` | Raw pins and resolved inputs |
+| `moon run cmd/main -- drv --file examples/demo.drv` | Derivation metadata |
+
+`--file` makes the entry directory available for reads. Use `-I dir` or
+`-I name=dir` after the file for search paths relative to that directory.
+`--nix-lib dir` supplies a fallback for `<nix/...>`. Pass `--env NAME` to
+expose one variable. Plain `--expr` has no host files. With `eval --root DIR
+--expr EXPR`, imports resolve under DIR. Use a memory snapshot for untrusted
+inputs. The CLI path checks are not an operating-system sandbox.
+
+For an in-browser example run `moon build --target wasm` and
+`node examples/web/serve.mjs` from the checkout. Visit
+[127.0.0.1:4173](http://127.0.0.1:4173/). The page uses only the in-memory
+interface. `node tests/web.mjs` verifies the same exports without a browser.
+
+## Nix 2.18.1 compatibility
+
+| Language area | Implemented behavior |
+| --- | --- |
+| Literals | Signed 64-bit integers, finite floats, booleans, null, ordinary and indented strings, interpolation, URI literals and paths |
+| Bindings | Recursive and plain sets, dotted and dynamic names, `inherit`, `let … in`, legacy `let { body = …; }` and nested `with` |
+| Calls | Closures, partial application, patterns, defaults, aliases and `__functor` |
+| Evaluation | Memoized thunks, recursion detection, assertions, short-circuit operators, list and set comparison, selection with `or` and `?` |
+| Conversion | `__toString`, `outPath`, string context, JSON, TOML input, XML output and strict display |
+| File access | Explicit search paths, UTF-8 text, binary hashing and read-only directory queries |
+
+The callable inventory has 92 entries. Constants and aliases are counted
+separately from functions.
+
+| Area | Names in `builtins` |
+| --- | --- |
+| Types and ordering | `typeOf` `isAttrs` `isBool` `isFloat` `isFunction` `isInt` `isList` `isNull` `isPath` `isString` `lessThan` |
+| Numbers | `add` `sub` `mul` `div` `bitAnd` `bitOr` `bitXor` `ceil` `floor` |
+| Lists | `map` `filter` `foldl'` `head` `tail` `length` `elem` `elemAt` `genList` `any` `all` `concatLists` `concatMap` `sort` `partition` `groupBy` `genericClosure` |
+| Sets and functions | `attrNames` `attrValues` `getAttr` `hasAttr` `listToAttrs` `intersectAttrs` `removeAttrs` `catAttrs` `mapAttrs` `zipAttrsWith` `functionArgs` `unsafeGetAttrPos` |
+| Strings and versions | `concatStringsSep` `stringLength` `substring` `toString` `replaceStrings` `match` `split` `splitVersion` `compareVersions` `parseDrvName` |
+| Data and digests | `fromJSON` `toJSON` `fromTOML` `toXML` `hashString` `hashFile` |
+| Evaluation and diagnostics | `throw` `abort` `tryEval` `deepSeq` `seq` `trace` `traceVerbose` `addErrorContext` `break` |
+| Read-only inputs | `import` `scopedImport` `readFile` `readFileType` `readDir` `pathExists` `getEnv` `findFile` `toPath` `dirOf` `baseNameOf` |
+| Context and metadata | `appendContext` `getContext` `hasContext` `unsafeDiscardOutputDependency` `unsafeDiscardStringContext` `derivation` `placeholder` |
+
+The [comparison report](https://github.com/babyuki944/moonnix/blob/main/docs/compatibility.md)
+lists the pinned inputs, counts, exclusions and behavior outside the tests.
+The [benchmark notes](https://github.com/babyuki944/moonnix/blob/main/docs/benchmarks.md)
+explain how to repeat the measurements.
+
+## Reference and limits
+
+This independent [Apache-2.0 implementation](https://github.com/babyuki944/moonnix/blob/main/LICENSE)
+uses the Nix 2.18 [syntax](https://nix.dev/manual/nix/2.18/language/syntax),
+[operators](https://nix.dev/manual/nix/2.18/language/operators) and
+[builtins](https://nix.dev/manual/nix/2.18/language/builtins) as its reference.
+[Nix 2.18.1](https://github.com/NixOS/nix/tree/2.18.1) is
+[LGPL-2.1](https://github.com/NixOS/nix/blob/2.18.1/COPYING).
+CI fetches upstream fixtures separately. The package contains no Nix source tree.
+
+No store builds, network fetchers, daemon, native plugins, experimental
+features or full nixpkgs evaluation are provided. Derivation metadata is
+available lazily. Demanding a store output path raises a diagnostic.

@@ -23,7 +23,7 @@ keywords = [ "nix", "interpreter", "configuration" ]
 
 preferred_target = "wasm"
 
-description = "A Nix expression interpreter written in MoonBit"
+description = "Lazy Nix expression evaluation and offline flake.lock and .drv inspection in MoonBit"
 
 import {
   "moonbitlang/x@0.5.10",
