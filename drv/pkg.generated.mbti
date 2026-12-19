@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/drv"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn parse(String) -> Derivation raise ParseError
+
+// Errors
+pub(all) suberror ParseError {
+  InvalidTerm(Int32, String)
+}
+pub impl Show for ParseError
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Derivation {
+  outputs : Map[String, Output]
+  inputDrvs : Map[String, Array[String]]
+  inputSrcs : Array[String]
+  system : String
+  builder : String
+  args : Array[String]
+  env : Map[String, String]
+}
+
+#derive(@json.ToJson)
+pub struct Output {
+  path : String
+  algorithm : String
+  hash : String
+}
+
+// Type aliases
+
+// Traits

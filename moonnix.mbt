@@ -63,3 +63,9 @@ pub fn eval_files(
 pub fn parse_flake_lock(source : String) -> @flake.Graph raise @flake.LockError {
   @flake.parse(source)
 }
+
+///|
+/// Inspect an ATerm build description without invoking the builder.
+pub fn parse_drv(source : String) -> @drv.Derivation raise @drv.ParseError {
+  @drv.parse(source)
+}

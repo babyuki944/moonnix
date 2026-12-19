@@ -2,6 +2,7 @@
 package "babyuki944/moonnix"
 
 import {
+  "babyuki944/moonnix/drv",
   "babyuki944/moonnix/eval",
   "babyuki944/moonnix/flake",
   "babyuki944/moonnix/syntax",
@@ -21,6 +22,8 @@ pub fn eval_in(String, String, @vfs.Files, trace? : (String) -> Unit) -> @json.J
 pub fn eval_to_json(String) -> @json.Json raise @syntax.Diagnostic
 
 pub fn parse(String) -> @syntax.Expr raise @syntax.Diagnostic
+
+pub fn parse_drv(String) -> @drv.Derivation raise @drv.ParseError
 
 pub fn parse_flake_lock(String) -> @flake.Graph raise @flake.LockError
 
