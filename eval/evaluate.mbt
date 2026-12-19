@@ -3,14 +3,17 @@
 pub fn evaluate(
   expr : @syntax.Expr,
   filename~ : String = "<expression>",
+  files~ : @vfs.Files = @vfs.memory(Map([])),
   trace~ : (String) -> Unit = fn(_) { () },
 ) -> Value raise @syntax.Diagnostic {
-  let bindings = primitives(expr.at, filename~, trace~)
+  let session = new_session(files, trace)
+  let bindings = primitives(expr.at, filename~, trace~, session~)
   let env : Environment = {
     names: bindings,
     parent: None,
     with_scope: None,
     filename,
+    session,
   }
   Engine::new().evaluate(expr, env)
 }
@@ -35,7 +38,23 @@ fn Engine::evaluate(
       let text = self.join_fragments(parts, env, refs~)
       contextual(text, refs)
     }
-    FilePath(parts) => Path(self.join_fragments(parts, env))
+    FilePath(parts) => {
+      let raw = self.join_fragments(parts, env)
+      if raw.has_prefix("<") && raw.has_suffix(">") {
+        let paths = self.lookup(env, at, "__nixPath")
+        Path(
+          find_file(
+            self,
+            paths,
+            raw[1:raw.length() - 1].to_owned(),
+            env.session.files,
+            at,
+          ),
+        )
+      } else {
+        Path(resolve_path(raw, env.filename, env.session.files))
+      }
+    }
     List(items) => List(items.map(item => lazy_expr(item, env)))
     AttrSet(false, bindings) => Set(self.bind(bindings, env, env))
     AttrSet(true, bindings) => Set(self.recursive_env(bindings, env).names)
@@ -114,10 +133,19 @@ fn Engine::join_fragments(
   for fragment in parts {
     match fragment {
       Literal(text) => result.write_string(text)
-      Interpolation(expr) =>
-        result.write_string(
-          self.coerce_string(self.evaluate(expr, env), expr.at, false, refs~),
-        )
+      Interpolation(expr) => {
+        let value = self.evaluate(expr, env)
+        if value is Path(file) && env.filename != "<expression>" {
+          if (env.session.files.kind)(file) is None {
+            raise @syntax.Evaluation(
+              expr.at,
+              "missing path in interpolation: " + file,
+            )
+          }
+          refs[file] = { "path": true }
+        }
+        result.write_string(self.coerce_string(value, expr.at, false, refs~))
+      }
     }
   }
   result.to_string()

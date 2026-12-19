@@ -1,4 +1,5 @@
 import {
+  "babyuki944/moonnix/vfs",
   "babyuki944/moonnix",
   "babyuki944/moonnix/syntax",
   "moonbitlang/core/env",

@@ -4,6 +4,7 @@ package "babyuki944/moonnix"
 import {
   "babyuki944/moonnix/eval",
   "babyuki944/moonnix/syntax",
+  "babyuki944/moonnix/vfs",
   "moonbitlang/core/json",
 }
 
@@ -11,6 +12,10 @@ import {
 pub fn ast_to_json(String) -> @json.Json raise @syntax.Diagnostic
 
 pub fn eval(String) -> @eval.Value raise @syntax.Diagnostic
+
+pub fn eval_files(Map[String, String], String, search? : Array[(String, String)]) -> @json.Json raise @syntax.Diagnostic
+
+pub fn eval_in(String, String, @vfs.Files, trace? : (String) -> Unit) -> @json.Json raise @syntax.Diagnostic
 
 pub fn eval_to_json(String) -> @json.Json raise @syntax.Diagnostic
 

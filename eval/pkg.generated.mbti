@@ -3,11 +3,12 @@ package "babyuki944/moonnix/eval"
 
 import {
   "babyuki944/moonnix/syntax",
+  "babyuki944/moonnix/vfs",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn evaluate(@syntax.Expr, filename? : String, trace? : (String) -> Unit) -> Value raise @syntax.Diagnostic
+pub fn evaluate(@syntax.Expr, filename? : String, files? : @vfs.Files, trace? : (String) -> Unit) -> Value raise @syntax.Diagnostic
 
 pub fn global_names() -> Array[String]
 

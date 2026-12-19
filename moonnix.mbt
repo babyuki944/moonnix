@@ -27,3 +27,33 @@ pub fn ast_to_json(source : String) -> Json raise @syntax.Diagnostic {
   @syntax.resolve(expr, @eval.global_names())
   ToJson::to_json(expr)
 }
+
+///|
+/// Evaluate a closed module in an explicit read-only filesystem.
+pub fn eval_in(
+  source : String,
+  filename : String,
+  files : @vfs.Files,
+  trace~ : (String) -> Unit = fn(_) { () },
+) -> Json raise @syntax.Diagnostic {
+  @eval.evaluate(parse(source), filename~, files~, trace~).to_json()
+}
+
+///|
+/// Read an entry point and its imports from an in-memory snapshot.
+pub fn eval_files(
+  entries : Map[String, String],
+  entry : String,
+  search~ : Array[(String, String)] = [],
+) -> Json raise @syntax.Diagnostic {
+  let filename = @vfs.clean("/" + entry)
+  let files = @vfs.memory(entries, search~)
+  let at : @syntax.Position = { offset: 0, line: 1, column: 1, }
+  guard (files.read)(filename) is Some(bytes) else {
+    raise @syntax.Evaluation(at, "missing entry file " + filename)
+  }
+  let source = @utf8.decode(bytes[:]) catch {
+    _ => raise @syntax.Evaluation(at, "entry must be UTF-8")
+  }
+  eval_in(source, filename, files)
+}

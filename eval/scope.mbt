@@ -1,5 +1,6 @@
 ///|
 struct Environment {
+  session : Session
   filename : String
   names : Map[String, Thunk]
   parent : Environment?
@@ -13,6 +14,7 @@ fn Environment::child(parent : Environment, with_scope? : Thunk) -> Environment 
     parent: Some(parent),
     with_scope,
     filename: parent.filename,
+    session: parent.session,
   }
 }
 

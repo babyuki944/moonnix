@@ -23,6 +23,7 @@ fn type_predicate(expected : String) -> Builtin {
 fn primitives(
   at : @syntax.Position,
   filename~ : String = "<expression>",
+  session~ : Session = new_session(@vfs.memory(Map([])), fn(_) { () }),
   trace~ : (String) -> Unit = fn(_) { () },
 ) -> Map[String, Thunk] {
   let definitions = [
@@ -119,6 +120,7 @@ fn primitives(
   for (name, definition) in definitions {
     fields[name] = ready(at, Primitive(definition, []))
   }
+  install_files(fields, session, at)
   fields["nixVersion"] = ready(at, Str("2.18.1"))
   fields["langVersion"] = ready(at, Integer(6L))
   fields["builtins"] = ready(at, Set(fields))
@@ -128,6 +130,9 @@ fn primitives(
   }
   for name in ["map", "removeAttrs", "throw", "toString", "isNull", "abort"] {
     globals[name] = fields[name]
+  }
+  for key in ["import", "scopedImport", "baseNameOf", "dirOf"] {
+    globals[key] = fields[key]
   }
   globals
 }

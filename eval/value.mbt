@@ -46,7 +46,7 @@ fn Engine::enter(
   if self.fuel <= 0 {
     raise @syntax.Evaluation(at, "evaluation step limit exceeded")
   }
-  if self.depth >= 160 {
+  if self.depth >= 512 {
     raise @syntax.Evaluation(at, "evaluation nesting limit exceeded")
   }
   self.fuel -= 1

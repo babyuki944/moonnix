@@ -119,7 +119,7 @@ fn arithmetic(
 ) -> Value raise @syntax.Diagnostic {
   match (operator, lhs, rhs) {
     ("+", Str(a), Str(b) | Path(b)) => Str(a + b)
-    ("+", Path(a), Str(b) | Path(b)) => Path(a + b)
+    ("+", Path(a), Str(b) | Path(b)) => Path(@vfs.clean(a + b))
     (_, Integer(a), Integer(b)) => Integer(int_arithmetic(operator, a, b, at))
     _ => {
       let a = numeric_value(lhs, at)

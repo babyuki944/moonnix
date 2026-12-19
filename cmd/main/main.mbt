@@ -5,6 +5,8 @@ let usage : String =
   #|  moon run cmd/main -- eval --expr '1 + 2'
   #|  moon run cmd/main -- eval --file examples/demo.nix
   #|  moon run cmd/main -- ast --expr '{ a = 1; }.a'
+  #|  moon run cmd/main -- eval --file examples/multi/main.nix
+  #|  moon run cmd/main -- eval --root examples/multi --expr 'import ./defaults.nix'
   #|  moon run cmd/main -- --version
 
 ///|
@@ -14,10 +16,23 @@ fn[T] cli_error(message : String, status : Int32) -> T {
 }
 
 ///|
-fn run(command : String, source : String, label : String) -> Unit {
+fn run(
+  command : String,
+  source : String,
+  label : String,
+  root? : String,
+  variables~ : Map[String, String] = Map([]),
+) -> Unit {
   let result = try {
     if command == "eval" {
-      @moonnix.eval_to_json(source)
+      if root is Some(dir) {
+        let filename = @vfs.clean(
+          dir + "/" + @vfs.base(label.replace_all(old="\\", new="/")),
+        )
+        @moonnix.eval_in(source, filename, host_files(dir, variables))
+      } else {
+        @moonnix.eval_to_json(source)
+      }
     } else {
       @moonnix.ast_to_json(source)
     }
@@ -36,11 +51,19 @@ fn main {
     ["--version" | "-V"] => println("MoonNix \{@moonnix.version}")
     ["eval" | "ast" as command, "--expr", source] =>
       run(command, source, "<expression>")
-    ["eval" | "ast" as command, "--file", path] => {
+    ["eval", "--root", root, "--expr", source] =>
+      run("eval", source, "expression.nix", root=absolute(root))
+    ["eval" | "ast" as command, "--file", path, .. options] => {
+      let variables = Map([])
+      match options {
+        [] => ()
+        ["--env", key] => variables[key] = @env.get_env_var(key).unwrap_or("")
+        _ => cli_error("Expected --env NAME", 2)
+      }
       let source = @fs.read_file_to_string(path) catch {
         @fs.IOError(reason) => cli_error("\{path}: \{reason}", 1)
       }
-      run(command, source, path)
+      run(command, source, path, root=@vfs.dir(absolute(path)), variables~)
     }
     _ => cli_error("Expected eval or ast with --expr or --file.\n\n\{usage}", 2)
   }

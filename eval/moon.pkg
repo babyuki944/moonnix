@@ -1,4 +1,5 @@
 import {
+  "babyuki944/moonnix/vfs",
   "moonbitlang/x/crypto",
   "moonbit-community/toml",
   "moonbitstack/moonregex",

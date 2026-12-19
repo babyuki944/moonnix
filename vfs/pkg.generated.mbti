@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "babyuki944/moonnix/vfs"
+
+// Values
+pub fn base(String) -> String
+
+pub fn clean(String) -> String
+
+pub fn dir(String) -> String
+
+pub fn memory(Map[String, String], variables? : Map[String, String], search? : Array[(String, String)]) -> Files
+
+// Errors
+
+// Types and methods
+pub(all) struct Files {
+  read : (String) -> Bytes?
+  kind : (String) -> String?
+  names : (String) -> Array[String]?
+  variables : Map[String, String]
+  search : Array[(String, String)]
+}
+
+// Type aliases
+
+// Traits
