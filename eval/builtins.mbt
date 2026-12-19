@@ -77,6 +77,7 @@ fn primitives(
     ("addErrorContext", control("addErrorContext", 2, trace, filename)),
     ("unsafeGetAttrPos", control("unsafeGetAttrPos", 2, trace, filename)),
     ("hashString", control("hashString", 2, trace, filename)),
+    ("derivation", builtin(1, derivation_attrs)),
     ("map", builtin(2, map_list)),
     ("filter", builtin(2, filter_list)),
     ("foldl'", builtin(3, fold_list)),
@@ -131,7 +132,7 @@ fn primitives(
   for name in ["map", "removeAttrs", "throw", "toString", "isNull", "abort"] {
     globals[name] = fields[name]
   }
-  for key in ["import", "scopedImport", "baseNameOf", "dirOf"] {
+  for key in ["import", "scopedImport", "baseNameOf", "dirOf", "derivation"] {
     globals[key] = fields[key]
   }
   globals

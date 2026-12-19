@@ -101,3 +101,25 @@ fn remove_attrs(
   }
   Set(result)
 }
+
+///|
+// Project a derivation's lazy metadata. Store paths must never be invented.
+fn derivation_attrs(
+  e : Engine,
+  args : Array[Thunk],
+  at : @syntax.Position,
+) -> Value raise @syntax.Diagnostic {
+  let attrs = expect_set(args[0].force(e), at)
+  let out = attrs.copy()
+  out["drvAttrs"] = args[0]
+  out["type"] = ready(at, Str("derivation"))
+  for key in ["drvPath", "outPath"] {
+    out[key] = delay(at, _ => {
+      raise @syntax.Evaluation(
+        at,
+        "derivation " + key + " requires a Nix store",
+      )
+    })
+  }
+  Set(out)
+}

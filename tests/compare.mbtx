@@ -74,4 +74,9 @@ async fn main {
   )
   let mode = if moon_only { "recorded expectations" } else { "Nix and recorded expectations" }
   println("\{cases.length() + 1} CLI cases matched \{mode}.")
+  if !moon_only && @env.get_env_var("NIX_TESTS") is Some(dir) {
+    let (status,out,err) = @process.collect_output("node",["tests/oracle.mjs",dir])
+    println(out.text())
+    if status != 0 { fail("Nix conformance checks failed: "+err.text()) }
+  }
 }

@@ -34,41 +34,98 @@ function exec(program, args) {
   return r
 }
 if (!local) assert.match(exec('nix-instantiate',['--version']).stdout, /\b2\.18\.1\s*$/)
+const failureKinds = {
+  abort:/aborted:/, assert:/assertion failed/, 'bad-string-interpolation-1':/coerce.*lambda/,
+  'bad-string-interpolation-2':/missing path/, 'bad-string-interpolation-3':/coerce.*lambda/,
+  blackhole:/infinite recursion/, deepseq:/aborted/, 'dup-dynamic-attrs':/already defined/,
+  'foldlStrict-strict-op-application':/still forced/, 'fromTOML-timestamps':/TOML timestamps/,
+  'hashfile-missing':/cannot read file/, list:/expected a list/, 'missing-arg':/missing argument/,
+  'nonexist-path':/missing path/, 'path-slash':/trailing slash/, recursion:/infinite recursion/,
+  remove:/attribute path not found/, 'scope-5':/infinite recursion/, seq:/aborted/,
+  'set-override':/expected a set/, set:/attribute path not found|expected a set/,
+  substring:/negative/, 'to-path':/absolute path/, toJSON:/hah no/, 'undeclared-arg':/unexpected attribute/
+}
+function compare(got,want) {
+  return isDeepStrictEqual(got,want) ? '' : 'expected '+JSON.stringify(want).slice(0,160)+' got '+JSON.stringify(got).slice(0,160)
+}
 function check(id, path) {
   const parse = id.startsWith('parse-')
   const fail = id.includes('-fail-')
   const xml = existsSync(path.replace(/\.nix$/,'.exp.xml'))
-  const options = id === 'eval-okay-autoargs' ?
-    ['--arg','lib','import(lang/lib.nix)','--argstr','xyzzy','xyzzy!','-A','result'] :
-    id === 'eval-okay-search-path' ? ['-I','lang/dir1','-I','lang/dir2','-I','dir5=lang/dir3'] : []
+  const options = id==='eval-okay-search-path' ? ['-I','lang/dir1','-I','lang/dir2','-I','dir5=lang/dir3'] : []
+  const auto = id==='eval-okay-autoargs'
+  const paths = id==='eval-okay-path-string-interpolation'
+  const asString = id==='eval-okay-builtins'
+  const display = id==='eval-okay-print'
+  const source = 'import ./lang/'+id+'.nix'
+  // Render paths before JSON conversion, avoiding implicit store copies.
+  const refInput = paths ? ['--expr','builtins.mapAttrs (_: toString) ('+source+')'] :
+    asString ? ['--expr','toString ('+source+')'] :
+    auto ? ['--arg','lib','import(lang/lib.nix)','--argstr','xyzzy','xyzzy!','-A','result',path] : [path]
   const refArgs = parse ? ['--parse',path] : ['--eval','--strict', ...options,
-    ...(xml ? ['--xml','--no-location'] : fail ? [] : ['--json']),path]
+    ...(xml ? ['--xml','--no-location'] : fail || display ? [] : ['--json']), ...refInput]
   const ref = local ? null : exec('nix-instantiate',refArgs)
   if (ref && ref.status !== Number(fail)) return 'oracle: '+ref.stderr.slice(-300)
-  const moon = exec('moonrun',[binary,parse?'ast':'eval','--file',path])
-  if (moon.status !== Number(fail)) return 'exit '+moon.status+': '+(moon.stdout+moon.stderr).slice(0,160)
+  const params = ['--file',path]
+  if (paths) params.push('--env','HOME')
+  if (id==='eval-okay-getenv') params.push('--env','TEST_VAR')
+  const input = id === 'eval-okay-pathexists' ? ['--root',root,'--expr','import ./lang/'+id+'.nix'] :
+    xml ? ['--root',dir,'--expr','builtins.toXML (import ./'+id+'.nix)'] :
+    auto ? ['--root',dir,'--expr','((import ./'+id+'.nix) { lib = import ./lib.nix; xyzzy = "xyzzy!"; }).result'] : params
+  const moon = exec('moonrun',[binary,parse?'ast':'eval',...input])
+  if (moon.status !== Number(fail)) return 'exit '+moon.status+': '+(moon.stdout+moon.stderr).slice(0,240)
   if (fail) {
-    const msg = moon.stdout+moon.stderr
-    const phase = parse ? /syntax error:|undefined variable/ : /evaluation error:|syntax error:/
-    return phase.test(msg) && !/attribute path not found.*builtins\./s.test(msg) ? '' : msg.slice(0,180)
+    const msg = (moon.stdout+moon.stderr).split('\n')[0]
+    const kind = parse ? /syntax error:/ : failureKinds[id.slice('eval-fail-'.length)]
+    assert(kind,id)
+    return kind.test(msg) ? '' : msg
   }
   if (parse) return JSON.parse(moon.stdout).kind ? '' : 'empty AST'
   if (!ref) return ''
-  const got = JSON.parse(moon.stdout)
-  const want = xml ? ref.stdout : JSON.parse(ref.stdout)
-  return isDeepStrictEqual(got,want) ? '' : 'expected '+JSON.stringify(want).slice(0,110)+' got '+JSON.stringify(got).slice(0,110)
+  return compare(JSON.parse(moon.stdout),xml || display ? ref.stdout : JSON.parse(ref.stdout))
 }
+
 const rows = []
+function record(id,difference) {
+  if (difference) console.log(id,difference.replaceAll('\n',' '))
+  rows.push({id,difference})
+}
 for (const name of files) {
   const id = name.slice(0,-4)
   if (parseOnly && !id.startsWith('parse-')) continue
   if (exclusions[id]) {rows.push({id,excluded:exclusions[id]}); continue}
-  const difference = check(id, join(dir,name))
-  if (difference) console.log(id,difference.replaceAll('\n',' '))
-  rows.push({id,difference})
+  record(id,check(id,join(dir,name)))
+}
+const upstream = rows.filter(x=>!x.excluded)
+if (!parseOnly) {
+  const expressions = new Set(JSON.parse(readFileSync('tests/cases.json','utf8')).map(row=>row.expr))
+  expressions.add(readFileSync('examples/demo.nix','utf8'))
+  for (const expr of readFileSync('tests/extended.txt','utf8').split(/\r?\n/)) {
+    if (expr.trim() && !expr.startsWith('#')) expressions.add(expr.trim())
+  }
+  let i = 0
+  for (const expr of expressions) {
+    const id = 'extra-'+(++i)
+    const moon = exec('moonrun',[binary,'eval','--expr',expr])
+    const ref = local ? null : exec('nix-instantiate',['--eval','--json','--strict','--option','pure-eval','true','--expr',expr])
+    const difference = moon.status || ref?.status ? [expr,moon.stdout,ref?.stderr].join(' ').slice(0,240) :
+      ref ? compare(JSON.parse(moon.stdout), JSON.parse(ref.stdout)) : ''
+    record(id,difference)
+  }
 }
 const active = rows.filter(x => !x.excluded)
 const passed = active.filter(x => !x.difference).length
-console.log((local ? 'Local status only' : 'Nix 2.18.1')+': '+passed+'/'+active.length+' matched, '+(rows.length-active.length)+' excluded')
-writeFileSync('_build/oracle.json', JSON.stringify(rows,null,2)+'\n')
-if (active.some(row => row.id.startsWith('parse-') && row.difference)) process.exitCode = 1
+const upstreamPassed = upstream.filter(x=>!x.difference).length
+const rate = (100*passed/active.length).toFixed(2)
+const summary = [(local ? 'Local status only' : 'Nix 2.18.1')+': '+passed+'/'+active.length+' matched ('+rate+'%)',
+  'Upstream: '+upstreamPassed+'/'+upstream.length+' matched, '+(rows.length-active.length)+' excluded',
+  'Extensions: '+(passed-upstreamPassed)+'/'+(active.length-upstream.length)]
+console.log(summary.join('\n'))
+writeFileSync('_build/oracle.json', JSON.stringify({summary,rows},null,2)+'\n')
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const details = rows.filter(r=>r.difference||r.excluded).map(r=>r.id+'  '+(r.difference||r.excluded).replaceAll('\n',' '))
+  writeFileSync(process.env.GITHUB_STEP_SUMMARY, ['## Nix compatibility','','~~~',...summary,...details,'~~~',''].join('\n'),{flag:'a'})
+}
+if (active.some(row=>row.id.startsWith('parse-') && row.difference)) process.exitCode = 1
+if (!parseOnly && !local && (active.length<250 || passed*100<95*active.length ||
+    upstreamPassed*100<95*upstream.length || active.some(row=>row.id.startsWith('extra-') && row.difference))) process.exitCode = 1

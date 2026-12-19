@@ -1,0 +1,97 @@
+# Collections, partial application and demand
+builtins.concatMap (n: [ n (n * n) ]) [ 1 2 3 ]
+builtins.filter (n: n > 1) [ 0 1 2 4 ]
+builtins.mapAttrs (name: value: name + value) { foo = "!"; }
+builtins.genList (n: n + 2) 5
+builtins.groupBy (n: if n < 2 then "small" else "large") [ 1 2 0 4 ]
+builtins.partition (n: n > 1) [ 2 1 3 ]
+builtins.catAttrs "x" [ {} { x=3; } { x=null; } ]
+builtins.sort builtins.lessThan [ "z" "a" "b" ]
+builtins.sort (a: b: a > b) [ 3 3 2 5 ]
+builtins.zipAttrsWith (key: xs: builtins.length xs) [ { x=1; } { x=3; y=5; } ]
+builtins.functionArgs ({ x, y ? 2, ... }: x)
+builtins.length (builtins.genericClosure { startSet = [ { key="root"; } ]; operator = x: [ x ]; })
+builtins.head (builtins.genList (x: if x == 0 then 7 else throw "later") 4)
+builtins.attrNames (builtins.mapAttrs (k: v: throw "skip") { x = 1; })
+builtins.all (x: x) [ false (throw "skip") ]
+builtins.any (x: x) [ true (throw "skip") ]
+builtins.foldl' (a: b: b) (throw "lazy") [ 42 ]
+builtins.elemAt (builtins.tail [ 0 2 4 ]) 1
+builtins.concatLists [ [] [1] [] [null] ]
+builtins.listToAttrs [ { name="x"; value=1; } { name="x"; value=2; } ]
+# Numeric and value semantics
+builtins.bitAnd 11 7
+builtins.bitOr 8 3
+builtins.bitXor 12 10
+builtins.add 1.5 3
+builtins.sub 2 9
+builtins.mul 13 11
+builtins.div (-7) 2
+builtins.floor (-2.5)
+builtins.ceil 2.1
+builtins.lessThan [ 1 2 ] [ 1 3 ]
+builtins.isFloat (1.0 / 3.0)
+builtins.isBool (1 < 3)
+builtins.isFunction (builtins.add 1)
+builtins.isPath /foo
+builtins.isNull ({}.absent or null)
+builtins.typeOf (x: x)
+builtins.deepSeq (rec { x = [ x ]; }) 33
+builtins.seq [ (throw "later") ] 7
+builtins.tryEval (throw "caught")
+builtins.tryEval (assert false; 3)
+builtins.addErrorContext (throw "unused") 5
+# Strings, serialization and binary digests
+builtins.splitVersion "1.0a-pre3"
+builtins.parseDrvName "my-nginx-1.23.4"
+builtins.compareVersions "2.11" "2.2"
+builtins.compareVersions "1.0pre2" "1.0"
+builtins.compareVersions "2.0" "2.0"
+builtins.replaceStrings [ "a" "b" ] [ "b" "a" ] "ab"
+builtins.replaceStrings [ "" ] [ "_" ] "abc"
+builtins.match "(a)?b" "b"
+builtins.match "([[:upper:]]+)" "ABC"
+builtins.match "a+" "ab"
+builtins.split "(a)|(b)" "ab"
+builtins.split "x+" "axxbx"
+builtins.fromTOML "[demo]\nport = 42\n"
+builtins.fromJSON "{\"x\":[null,true,3]}"
+builtins.toJSON { b = [ 1 false ]; a = "foo"; }
+builtins.toXML { answer = 42; }
+builtins.substring 1 3 "abcd"
+builtins.substring 4 0 "abc"
+builtins.stringLength "月"
+builtins.hashString "md5" ""
+builtins.hashString "sha1" "demo"
+builtins.hashString "sha256" "月"
+builtins.hashString "sha512" "abc"
+builtins.hasContext "abc"
+builtins.getContext "plain"
+builtins.unsafeDiscardStringContext "text"
+baseNameOf "/a/b/c"
+dirOf "/a/b/c"
+# Parsing and scope regressions
+let { body = x + 1; x = 3; }
+let x = 4; in with { x = 8; }; x
+with { n=3; }; with { n=4; }; n
+let a=1; in (rec { a=3; b=a; }).b
+let or = 4; in or
+let id = x: x; in id 9
+let f = x: y: x - y; in f 5 2
+({ a ? 3, b ? a }: a+b) {}
+({a, ...}@args: args.b) { a=1; b=2; }
+({ __functor = self: n: self.x + n; x=7; }) 4
+toString { outPath = "ok"; }
+toString { __toString = self: "hello"; }
+{ a = { x=1; }; a.y=2; }
+{ ${null} = 2; z=1; }
+{ "${"key"}" = 4; }.key
+{ a={ b=2; }; } ? a.b
+{ a = {}; }.a.missing or 5
+({ a = { b=1; }; } // { a={ c=2; }; }).a
+(rec { a=1; __overrides={ a=3; }; b=a; }).b
+[ 1 (2+3) ] == [ 1 5 ]
+{ x=1; y=true; } == { y=true; x=1; }
+''  hello ${"world"}''
+''  a''\nb''
+https://example.org/test.nix

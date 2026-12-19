@@ -36,3 +36,15 @@ test "hashString uses UTF-8 and source positions name the binding" {
     "3",
   )
 }
+
+///|
+test "derivation metadata is lazy but no store paths are synthesized" {
+  let src =
+    #|let d = derivation { name="demo"; builder="/bin/false"; system="test"; nested = throw "skip"; }; in d.drvAttrs.name
+  assert_eq(@moonnix.eval_to_json(src), Json::string("demo"))
+  try @moonnix.eval_to_json("(derivation {name=\"demo\";}).outPath") catch {
+    error => assert_true(Show::to_string(error).contains("Nix store"))
+  } noraise {
+    _ => fail("unexpected output path")
+  }
+}

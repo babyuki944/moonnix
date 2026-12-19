@@ -34,8 +34,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends nix-bin
           nix-instantiate --version
           nix-instantiate --version | grep -E ' 2\.18\.1$'
-      - name: Compare CLI output with Nix
-        run: moon run --deny-warn tests/compare.mbtx
 
       - name: Fetch pinned Nix language fixtures
         run: |
@@ -44,5 +42,8 @@ jobs:
           echo "aea29add09bcc6a6f90689c8162dde52415d286717900d170a41cad1ae89b858  $RUNNER_TEMP/nix.tar.gz" | sha256sum -c -
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/nix.tar.gz" "nix-$rev/tests/lang"
           echo "NIX_TESTS=$RUNNER_TEMP/nix-$rev/tests" >> "$GITHUB_ENV"
-      - name: Report upstream language differences
-        run: node tests/oracle.mjs "$NIX_TESTS"
+      - name: Require 250 comparisons and 95 percent compatibility
+        run: |
+          test -d "$NIX_TESTS/lang"
+          moon run --deny-warn tests/compare.mbtx
+          test -s _build/oracle.json
