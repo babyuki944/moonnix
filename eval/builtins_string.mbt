@@ -4,11 +4,16 @@ fn Engine::coerce_string(
   value : Value,
   at : @syntax.Position,
   convert_more : Bool,
+  refs~ : Map[String, Json] = Map([]),
 ) -> String raise @syntax.Diagnostic {
   self.enter(at)
   defer self.leave()
   match value {
     Str(text) | Path(text) => text
+    Context(text, _) => {
+      collect_refs(value, refs)
+      text
+    }
     Integer(number) if convert_more => number.to_string()
     Real(number) if convert_more => number.to_string()
     Boolean(true) if convert_more => "1"
@@ -19,16 +24,18 @@ fn Engine::coerce_string(
         if index > 0 {
           result.write_char(' ')
         }
-        result.write_string(self.coerce_string(item.force(self), item.at, true))
+        result.write_string(
+          self.coerce_string(item.force(self), item.at, true, refs~),
+        )
       }
       result.to_string()
     }
     Set(fields) if fields.get("__toString") is Some(convert) => {
       let text = self.call(convert.force(self), ready(at, value), at)
-      self.coerce_string(text, at, convert_more)
+      self.coerce_string(text, at, convert_more, refs~)
     }
     Set(fields) if fields.get("outPath") is Some(path) =>
-      self.coerce_string(path.force(self), at, convert_more)
+      self.coerce_string(path.force(self), at, convert_more, refs~)
     _ =>
       raise @syntax.Evaluation(
         at,
@@ -43,17 +50,20 @@ fn concat_strings(
   args : Array[Thunk],
   at : @syntax.Position,
 ) -> Value raise @syntax.Diagnostic {
-  let separator = expect_string(args[0].force(engine), at)
+  let refs = Map([])
+  let sep = args[0].force(engine)
+  let separator = expect_string(sep, at)
   let result = StringBuilder()
   for index, item in expect_list(args[1].force(engine), at) {
     if index > 0 {
+      collect_refs(sep, refs)
       result.write_string(separator)
     }
     result.write_string(
-      engine.coerce_string(item.force(engine), item.at, false),
+      engine.coerce_string(item.force(engine), item.at, false, refs~),
     )
   }
-  Str(result.to_string())
+  contextual(result.to_string(), refs)
 }
 
 ///|
@@ -74,22 +84,23 @@ fn substring(
 ) -> Value raise @syntax.Diagnostic {
   let start = expect_integer(args[0].force(engine), at)
   let length = expect_integer(args[1].force(engine), at)
+  let refs = Map([])
   let bytes = @utf8.encode(
-    engine.coerce_string(args[2].force(engine), at, false),
+    engine.coerce_string(args[2].force(engine), at, false, refs~),
   )
   if start < 0L {
     raise @syntax.Evaluation(at, "substring start cannot be negative")
   }
   let available = bytes.length().to_int64() - start
   if available <= 0L {
-    return Str("")
+    return contextual("", refs)
   }
   let count = if length < 0L { available } else { length.min(available) }
   let slice = bytes[start.to_int():(start + count).to_int()]
   let result = @utf8.decode(slice) catch {
     _ => raise @syntax.Evaluation(at, "substring splits a UTF-8 character")
   }
-  Str(result)
+  contextual(result, refs)
 }
 
 ///|
@@ -98,7 +109,9 @@ fn to_string_value(
   args : Array[Thunk],
   at : @syntax.Position,
 ) -> Value raise @syntax.Diagnostic {
-  Str(engine.coerce_string(args[0].force(engine), at, true))
+  let refs = Map([])
+  let text = engine.coerce_string(args[0].force(engine), at, true, refs~)
+  contextual(text, refs)
 }
 
 ///|

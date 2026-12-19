@@ -6,6 +6,7 @@ pub enum Value {
   Integer(Int64)
   Real(Double)
   Str(String)
+  Context(String, Map[String, Json])
   Path(String)
   List(Array[Thunk])
   Set(Map[String, Thunk])
@@ -105,7 +106,7 @@ pub fn Value::type_name(self : Value) -> String {
     Boolean(_) => "bool"
     Integer(_) => "int"
     Real(_) => "float"
-    Str(_) => "string"
+    Str(_) | Context(_, _) => "string"
     Path(_) => "path"
     List(_) => "list"
     Set(_) => "set"
@@ -129,7 +130,7 @@ fn expect_string(
   value : Value,
   at : @syntax.Position,
 ) -> String raise @syntax.Diagnostic {
-  guard value is Str(result) else {
+  guard value is (Str(result) | Context(result, _)) else {
     raise @syntax.Evaluation(
       at,
       "expected a string, found \{value.type_name()}",
@@ -195,7 +196,7 @@ fn Engine::encode(
         Json::number(number, repr=text + ".0")
       }
     }
-    Str(text) | Path(text) => Json::string(text)
+    Str(text) | Context(text, _) | Path(text) => Json::string(text)
     List(items) => {
       let result : Array[Json] = []
       for item in items {
@@ -203,6 +204,10 @@ fn Engine::encode(
       }
       Json::array(result)
     }
+    Set(items) if items.contains("__toString") =>
+      Json::string(self.coerce_string(value, at, false))
+    Set(items) if items.get("outPath") is Some(path) =>
+      self.encode(path.force(self), at)
     Set(items) => {
       let result : Map[String, Json] = Map([])
       for name in sorted_keys(items) {

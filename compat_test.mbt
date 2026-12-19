@@ -40,3 +40,28 @@ test "closed AST checks names with recursive bindings and dynamic with scopes" {
     _ => fail("expected an unbound variable")
   }
 }
+
+///|
+test "context survives interpolation, addition and substring" {
+  let src =
+    #|with builtins; let s = appendContext "abc" { "/nix/store/00000000000000000000000000000000-a".path = true; };
+    #|in [ (hasContext (substring 0 1 ("x" + "${s}"))) (s == "abc") (hasContext (unsafeDiscardStringContext s)) ]
+  assert_eq(@moonnix.eval_to_json(src).stringify(), "[true,true,false]")
+}
+
+///|
+test "recursive overrides replace bindings and interpolation respects conversion" {
+  assert_eq(
+    @moonnix.eval_to_json("(rec { a=1; b=a; __overrides = {a=2;}; }).b").stringify(),
+    "2",
+  )
+  let src =
+    #|"${{ __toString = self: self.outPath; outPath = "ok"; }}"
+  assert_eq(@moonnix.eval_to_json(src), Json::string("ok"))
+}
+
+///|
+test "nested with and functor capture lexical names" {
+  let src = "let v=2; in with {v=9;}; with {x=3;}; { __functor = self: n: v + x + n; } 7"
+  assert_eq(@moonnix.eval_to_json(src).stringify(), "12")
+}

@@ -156,7 +156,8 @@ fn Engine::equals(
     (Integer(a), Integer(b)) => a == b
     (Real(a), Real(b)) => a == b
     (Integer(a), Real(b)) | (Real(b), Integer(a)) => a.to_double() == b
-    (Str(a), Str(b)) | (Path(a), Path(b)) => a == b
+    (Str(a) | Context(a, _), Str(b) | Context(b, _)) | (Path(a), Path(b)) =>
+      a == b
     (List(a), List(b)) => {
       if physical_equal(a, b) {
         return true
@@ -172,6 +173,14 @@ fn Engine::equals(
       true
     }
     (Set(a), Set(b)) => {
+      if a.get("type") is Some(ta) &&
+        b.get("type") is Some(tb) &&
+        a.get("outPath") is Some(pa) &&
+        b.get("outPath") is Some(pb) &&
+        ta.force(self) is Str("derivation") &&
+        tb.force(self) is Str("derivation") {
+        return self.thunks_equal(pa, pb, at)
+      }
       if physical_equal(a, b) {
         return true
       }
@@ -211,7 +220,8 @@ fn Engine::compare(
   defer self.leave()
   match (lhs, rhs) {
     (Integer(a), Integer(b)) => a.compare(b)
-    (Str(a), Str(b)) | (Path(a), Path(b)) => compare_text(a, b)
+    (Str(a) | Context(a, _), Str(b) | Context(b, _)) | (Path(a), Path(b)) =>
+      compare_text(a, b)
     (List(a), List(b)) => {
       for index in 0..<a.length().min(b.length()) {
         let left = a[index].force(self)
@@ -250,6 +260,12 @@ fn Engine::binary(
     _ => ()
   }
   let rhs = right.force(self)
+  if operator == "+" && lhs is (Str(_) | Context(_, _) | Set(_)) {
+    let refs = Map([])
+    let a = self.coerce_string(lhs, at, false, refs~)
+    let b = self.coerce_string(rhs, at, false, refs~)
+    return contextual(a + b, refs)
+  }
   match operator {
     "==" => Boolean(self.equals(lhs, rhs, at))
     "!=" => Boolean(!self.equals(lhs, rhs, at))

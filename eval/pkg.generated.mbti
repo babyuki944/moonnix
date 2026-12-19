@@ -26,6 +26,7 @@ pub enum Value {
   Integer(Int64)
   Real(Double)
   Str(String)
+  Context(String, Map[String, @json.Json])
   Path(String)
   List(Array[Thunk])
   Set(Map[String, Thunk])

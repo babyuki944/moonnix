@@ -22,6 +22,14 @@ fn type_predicate(expected : String) -> Builtin {
 ///|
 fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
   let definitions = [
+    ("getContext", context_op("getContext")),
+    ("hasContext", context_op("hasContext")),
+    ("appendContext", context_op("appendContext")),
+    ("unsafeDiscardStringContext", context_op("unsafeDiscardStringContext")),
+    (
+      "unsafeDiscardOutputDependency",
+      context_op("unsafeDiscardOutputDependency"),
+    ),
     ("map", builtin(2, map_list)),
     ("filter", builtin(2, filter_list)),
     ("foldl'", builtin(3, fold_list)),

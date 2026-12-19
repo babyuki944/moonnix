@@ -20,7 +20,11 @@ fn Engine::evaluate(
     Number(text) => parse_number(text, at)
     Bool(flag) => Boolean(flag)
     Null => Nil
-    Text(parts) => Str(self.join_fragments(parts, env))
+    Text(parts) => {
+      let refs = Map([])
+      let text = self.join_fragments(parts, env, refs~)
+      contextual(text, refs)
+    }
     FilePath(parts) => Path(self.join_fragments(parts, env))
     List(items) => List(items.map(item => lazy_expr(item, env)))
     AttrSet(false, bindings) => Set(self.bind(bindings, env, env))
@@ -80,6 +84,12 @@ fn Engine::recursive_env(
   for name, value in self.bind(bindings, env, outer) {
     env.names[name] = value
   }
+  if env.names.get("__overrides") is Some(overrides) {
+    let attrs = expect_set(overrides.force(self), overrides.at)
+    for name, item in attrs {
+      env.names[name] = item
+    }
+  }
   env
 }
 
@@ -88,20 +98,16 @@ fn Engine::join_fragments(
   self : Engine,
   parts : Array[@syntax.Fragment],
   env : Environment,
+  refs~ : Map[String, Json] = Map([]),
 ) -> String raise @syntax.Diagnostic {
   let result = StringBuilder()
   for fragment in parts {
     match fragment {
       Literal(text) => result.write_string(text)
       Interpolation(expr) =>
-        match self.evaluate(expr, env) {
-          Str(text) | Path(text) => result.write_string(text)
-          value =>
-            raise @syntax.Evaluation(
-              expr.at,
-              "cannot interpolate a \{value.type_name()} as a string",
-            )
-        }
+        result.write_string(
+          self.coerce_string(self.evaluate(expr, env), expr.at, false, refs~),
+        )
     }
   }
   result.to_string()
