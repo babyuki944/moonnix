@@ -212,7 +212,7 @@ fn Parser::pattern(
     } else {
       None
     }
-    formals.push({ name, default_value, })
+    formals.push({ at, name, default_value, })
     if !self.eat_symbol(",") {
       self.expect_symbol("}")
       break

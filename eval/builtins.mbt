@@ -20,7 +20,11 @@ fn type_predicate(expected : String) -> Builtin {
 }
 
 ///|
-fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
+fn primitives(
+  at : @syntax.Position,
+  filename~ : String = "<expression>",
+  trace~ : (String) -> Unit = fn(_) { () },
+) -> Map[String, Thunk] {
   let definitions = [
     ("getContext", context_op("getContext")),
     ("hasContext", context_op("hasContext")),
@@ -63,6 +67,15 @@ fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
     ("replaceStrings", text_op("replaceStrings", 3)),
     ("fromTOML", text_op("fromTOML", 1)),
     ("toXML", text_op("toXML", 1)),
+    ("seq", control("seq", 2, trace, filename)),
+    ("deepSeq", control("deepSeq", 2, trace, filename)),
+    ("tryEval", control("tryEval", 1, trace, filename)),
+    ("abort", control("abort", 1, trace, filename)),
+    ("trace", control("trace", 2, trace, filename)),
+    ("traceVerbose", control("traceVerbose", 2, trace, filename)),
+    ("addErrorContext", control("addErrorContext", 2, trace, filename)),
+    ("unsafeGetAttrPos", control("unsafeGetAttrPos", 2, trace, filename)),
+    ("hashString", control("hashString", 2, trace, filename)),
     ("map", builtin(2, map_list)),
     ("filter", builtin(2, filter_list)),
     ("foldl'", builtin(3, fold_list)),
@@ -98,7 +111,7 @@ fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
     (
       "throw",
       builtin(1, (engine, args, at) => {
-        raise @syntax.Evaluation(at, expect_string(args[0].force(engine), at))
+        raise @syntax.Catchable(at, expect_string(args[0].force(engine), at))
       }),
     ),
   ]
@@ -106,11 +119,14 @@ fn primitives(at : @syntax.Position) -> Map[String, Thunk] {
   for (name, definition) in definitions {
     fields[name] = ready(at, Primitive(definition, []))
   }
+  fields["nixVersion"] = ready(at, Str("2.18.1"))
+  fields["langVersion"] = ready(at, Integer(6L))
+  fields["builtins"] = ready(at, Set(fields))
   let globals = Map([("builtins", ready(at, Set(fields)))])
   for key, value in fields {
     globals["__" + key] = value
   }
-  for name in ["map", "removeAttrs", "throw", "toString", "isNull"] {
+  for name in ["map", "removeAttrs", "throw", "toString", "isNull", "abort"] {
     globals[name] = fields[name]
   }
   globals

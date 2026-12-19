@@ -1,0 +1,38 @@
+///|
+test "tryEval catches throw and assertion, not abort" {
+  let src =
+    #|with builtins; [ (tryEval (throw "x")).success (tryEval (assert false; 1)).value (tryEval {x=throw "later";}).success ]
+  assert_eq(@moonnix.eval_to_json(src).stringify(), "[false,false,true]")
+  try @moonnix.eval_to_json("builtins.tryEval (abort \"fatal\")") catch {
+    e => assert_true(Show::to_string(e).contains("fatal"))
+  } noraise {
+    _ => fail("abort is not catchable")
+  }
+}
+
+///|
+test "deepSeq terminates on cycles and forces hidden exceptions" {
+  assert_eq(
+    @moonnix.eval_to_json("builtins.deepSeq (rec {x = [x];}) 42").stringify(),
+    "42",
+  )
+  let src =
+    #|with builtins; (tryEval (deepSeq [ {bad=throw "x";} ] true)).success
+  assert_eq(@moonnix.eval_to_json(src).stringify(), "false")
+}
+
+///|
+test "hashString uses UTF-8 and source positions name the binding" {
+  assert_eq(
+    @moonnix.eval_to_json("builtins.hashString \"sha256\" \"abc\""),
+    Json::string(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    ),
+  )
+  assert_eq(
+    @moonnix.eval_to_json(
+      "(builtins.unsafeGetAttrPos \"x\" {\n  x = 1; }).column",
+    ).stringify(),
+    "3",
+  )
+}

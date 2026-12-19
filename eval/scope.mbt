@@ -1,5 +1,6 @@
 ///|
 struct Environment {
+  filename : String
   names : Map[String, Thunk]
   parent : Environment?
   with_scope : Thunk?
@@ -7,7 +8,12 @@ struct Environment {
 
 ///|
 fn Environment::child(parent : Environment, with_scope? : Thunk) -> Environment {
-  { names: Map([]), parent: Some(parent), with_scope, }
+  {
+    names: Map([]),
+    parent: Some(parent),
+    with_scope,
+    filename: parent.filename,
+  }
 }
 
 ///|
@@ -151,9 +157,13 @@ fn Engine::bind(
   let tree : Map[String, AttributeBranch] = Map([])
   for binding in bindings {
     match binding {
-      Assign(_, path, expr) =>
+      Assign(at, path, expr) =>
         if self.attribute_names(outer, path) is Some(names) {
-          add_binding(tree, names, lazy_expr(expr, env))
+          add_binding(
+            tree,
+            names,
+            delay(at, runner => runner.evaluate(expr, env)),
+          )
         }
       Inherit(at, None, names) =>
         for name in names {

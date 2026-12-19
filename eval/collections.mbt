@@ -42,7 +42,7 @@ fn collection(op : String, arity : Int32) -> Builtin {
         match first {
           Closure(Pattern(fields, _, _), _, _) =>
             for f in fields {
-              out[f.name] = ready(at, Boolean(f.default_value is Some(_)))
+              out[f.name] = ready(f.at, Boolean(f.default_value is Some(_)))
             }
           Closure(_, _, _) | Primitive(_, _) => ()
           _ => raise @syntax.Evaluation(at, "expected a function")

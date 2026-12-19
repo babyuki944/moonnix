@@ -67,8 +67,8 @@ test "formal defaults and postfix alias" {
     is Lambda(
       Pattern(
         [
-          { name: "a", default_value: None, },
-          { name: "b", default_value: Some(_), },
+          { name: "a", default_value: None, .. },
+          { name: "b", default_value: Some(_), .. },
         ],
         true,
         Some("args"),

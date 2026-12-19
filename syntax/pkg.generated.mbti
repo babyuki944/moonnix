@@ -16,6 +16,7 @@ pub fn resolve(Expr, Array[String]) -> Unit raise Diagnostic
 pub(all) suberror Diagnostic {
   Syntax(Position, String)
   Evaluation(Position, String)
+  Catchable(Position, String)
 }
 pub fn Diagnostic::render(Self, String) -> String
 pub impl Show for Diagnostic
@@ -57,6 +58,7 @@ pub(all) enum ExprKind {
 
 #derive(@debug.Debug, @json.ToJson)
 pub(all) struct Formal {
+  at : Position
   name : String
   default_value : Expr?
 }

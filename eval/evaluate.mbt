@@ -1,8 +1,17 @@
 ///|
 /// Evaluate a parsed expression without forcing its list or set members.
-pub fn evaluate(expr : @syntax.Expr) -> Value raise @syntax.Diagnostic {
-  let bindings = primitives(expr.at)
-  let env : Environment = { names: bindings, parent: None, with_scope: None, }
+pub fn evaluate(
+  expr : @syntax.Expr,
+  filename~ : String = "<expression>",
+  trace~ : (String) -> Unit = fn(_) { () },
+) -> Value raise @syntax.Diagnostic {
+  let bindings = primitives(expr.at, filename~, trace~)
+  let env : Environment = {
+    names: bindings,
+    parent: None,
+    with_scope: None,
+    filename,
+  }
   Engine::new().evaluate(expr, env)
 }
 
@@ -16,6 +25,7 @@ fn Engine::evaluate(
   self.enter(at)
   defer self.leave()
   match expr.kind {
+    Variable("__curPos") => position_value(at, env.filename)
     Variable(name) => self.lookup(env, at, name)
     Number(text) => parse_number(text, at)
     Bool(flag) => Boolean(flag)
@@ -57,7 +67,7 @@ fn Engine::evaluate(
       }
     Assert(condition, body) => {
       if !expect_bool(self.evaluate(condition, env), condition.at) {
-        raise @syntax.Evaluation(condition.at, "assertion failed")
+        raise @syntax.Catchable(condition.at, "assertion failed")
       }
       self.evaluate(body, env)
     }
