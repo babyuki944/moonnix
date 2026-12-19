@@ -38,8 +38,10 @@ jobs:
         run: node tests/web.mjs
       - name: Run reproducible Wasm benchmarks
         run: moon bench --release --target wasm --deny-warn
-      - name: Verify the distribution file list
-        run: node tests/release.mjs
+      - name: Check the package contents and run the guide in a fresh module
+        run: |
+          node tests/release.mjs
+          node tests/consumer.mjs
       - name: Check native CLI imports
         run: moon run cmd/main --target native --deny-warn -- eval --file examples/multi/main.nix
       - name: Install the Nix reference evaluator

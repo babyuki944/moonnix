@@ -1,6 +1,6 @@
 # Compatibility with Nix 2.18.1
 
-[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/50449117765)
+[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/50449537895)
 used `nix-instantiate 2.18.1` on Ubuntu 24.04. The latest results are in the
 [CI summary](https://github.com/babyuki944/moonnix/actions/workflows/ci.yml).
 

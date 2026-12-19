@@ -63,11 +63,13 @@ Ctrl+C. Only the HTML page, JavaScript bridge and Wasm file are served.
 
 ## Compatibility and verification
 
-The reference is [Nix 2.18.1](https://github.com/NixOS/nix/tree/2.18.1).
-[Compatibility results](docs/compatibility.md) describe the comparisons,
-excluded cases, and limits. [Benchmarks](docs/benchmarks.md) include the
-command and a Windows baseline. To run the local checks without installing Nix,
-use
+MoonNix agreed with [Nix 2.18.1](https://github.com/NixOS/nix/tree/2.18.1)
+on **294 of 294 comparisons** in the
+[reference run](https://github.com/babyuki944/moonnix/actions/runs/50449537895).
+[Compatibility results](docs/compatibility.md) cover 151 upstream tests, 143
+additional cases, the eight excluded upstream tests and remaining limits.
+[Benchmarks](docs/benchmarks.md) include the command and a Windows baseline.
+Run the local checks without installing Nix.
 
 ```sh
 moon check --deny-warn
@@ -78,7 +80,14 @@ moon build --target wasm
 moon run --deny-warn tests/compare.mbtx --moon-only
 node tests/web.mjs
 moon bench --release --target wasm --deny-warn
+node tests/release.mjs
+node tests/consumer.mjs
 ```
+
+The last command unpacks the distribution with `tar.exe` on Windows or
+`unzip` on Linux and macOS, then runs the guide's example in a new project.
+After publication, `node tests/consumer.mjs --registry` checks that
+`moon add babyuki944/moonnix` installs this version and the program prints `42`.
 
 ## Scope and license
 

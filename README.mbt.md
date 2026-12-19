@@ -14,11 +14,33 @@ moon run cmd/main -- eval --file examples/demo.nix
 ```
 
 The first result is `42`. The second shows a health endpoint, three ports
-and a readiness flag. After the registry release, add the module to an
-existing MoonBit project with `moon add babyuki944/moonnix`. Include
-`"babyuki944/moonnix"` in the importing package's `moon.pkg` import block.
+and a readiness flag. Run the five library tests in this guide with
+`moon test README.mbt.md --deny-warn` from the checkout.
 
-The examples below run with `moon test README.mbt.md --deny-warn`.
+## Use MoonNix in a second project
+
+For a published version, run `moon add babyuki944/moonnix` at the root of
+your MoonBit project. Add `"babyuki944/moonnix"` to the imports of your
+executable package. A minimal `moon.pkg` looks like this.
+
+```text
+import { "babyuki944/moonnix" }
+pkgtype(kind: "executable")
+```
+
+Save the following as `main.mbt` in that package. Run `moon run .` from
+its directory to print `42`. This example uses `try!` on a fixed input.
+For user-supplied expressions, handle errors as in the diagnostics example.
+
+```mbt nocheck
+///|
+fn main {
+  println((try! @moonnix.eval_to_json("let x = 6; in x * 7")).stringify())
+}
+```
+
+[The installation test](https://github.com/babyuki944/moonnix/blob/main/tests/consumer.mjs)
+runs this program in a separate module against the packaged library.
 
 ## Select a field before converting to JSON
 
@@ -135,6 +157,13 @@ For an in-browser example run `moon build --target wasm` and
 interface. `node tests/web.mjs` verifies the same exports without a browser.
 
 ## Nix 2.18.1 compatibility
+
+[CI run 50449537895](https://github.com/babyuki944/moonnix/actions/runs/50449537895)
+matched `nix-instantiate 2.18.1` on **294 of 294 comparisons (100%)**.
+This covers 151 upstream tests and 143 additional cases. Eight of the 159
+upstream tests are outside the comparison set. Four need a real store,
+three require experimental features, and one is disabled upstream.
+The percentage describes this test set only.
 
 | Language area | Implemented behavior |
 | --- | --- |
