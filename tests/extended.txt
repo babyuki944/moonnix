@@ -101,3 +101,11 @@ https://example.org/test.nix
 builtins.break 42
 placeholder "out"
 builtins.placeholder "dev"
+
+# An unknown name is a binding error even when its value would stay lazy.
+!scope let unused = missing; in 42
+!scope { ok = 42; bad = missing; }.ok
+!scope if true then 42 else missing
+!scope ({ x ? missing }: x) { x = 42; }
+!scope let f = x: missing; in 42
+!scope let s = { inherit missing; }; in 42

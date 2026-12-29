@@ -7,15 +7,31 @@ pub fn evaluate(
   trace~ : (String) -> Unit = fn(_) { () },
 ) -> Value raise @syntax.Diagnostic {
   let session = new_session(files, trace)
-  let bindings = primitives(expr.at, filename~, trace~, session~)
-  let env : Environment = {
-    names: bindings,
+  Engine::new().evaluate_module(expr, filename, session, Map([]))
+}
+
+///|
+// Resolve a complete source unit once. Its names are known before demand,
+// but looking them up here must never force their thunks.
+fn Engine::evaluate_module(
+  self : Engine,
+  expr : @syntax.Expr,
+  filename : String,
+  session : Session,
+  extra : Map[String, Thunk],
+) -> Value raise @syntax.Diagnostic {
+  let names = primitives(expr.at, filename~, trace=session.trace, session~)
+  for key, value in extra {
+    names[key] = value
+  }
+  @syntax.resolve(expr, module_names(names))
+  self.evaluate(expr, {
+    names,
     parent: None,
     with_scope: None,
     filename,
     session,
-  }
-  Engine::new().evaluate(expr, env)
+  })
 }
 
 ///|

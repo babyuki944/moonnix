@@ -181,18 +181,14 @@ fn file_call(
         guard (fs.read)(file) is Some(data) else {
           raise @syntax.Evaluation(at, "cannot import " + file)
         }
-        let expr = @syntax.parse(decode_file(data, at))
-        let names = primitives(expr.at, filename=file, trace=s.trace, session=s)
-        for key, val in extra {
-          names[key] = val
+        let source = decode_file(data, at)
+        runner.evaluate_module(@syntax.parse(source), file, s, extra) catch {
+          @syntax.Syntax(pos, reason) => {
+            let diagnostic : @syntax.Diagnostic = @syntax.Syntax(pos, reason)
+            raise @syntax.Syntax(at, "in \{file}:\{diagnostic.render(source)}")
+          }
+          other => raise other
         }
-        runner.evaluate(expr, {
-          names,
-          parent: None,
-          with_scope: None,
-          filename: file,
-          session: s,
-        })
       })
       if extra.is_empty() {
         s.imports[file] = imported

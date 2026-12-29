@@ -119,6 +119,16 @@ if (!parseOnly) {
   let i = 0
   for (const expr of expressions) {
     const id = 'extra-'+(++i)
+    if (expr.startsWith('!scope ')) {
+      const input = expr.slice(7)
+      const moon = exec('moonrun', [binary, 'eval', '--expr', input])
+      const ref = local ? null : exec('nix-instantiate', ['--eval', '--strict', '--expr', input])
+      const rejected = run => run.status === 1 &&
+        /undefined variable ['‘]missing['’]/.test(run.stdout + run.stderr)
+      const ok = rejected(moon) && (!ref || rejected(ref))
+      record(id, ok ? '' : 'expected an undefined variable diagnostic: ' + input)
+      continue
+    }
     if (expr.startsWith('!parse ')) {
       const input = expr.slice(7)
       const moon = exec('moonrun',[binary,'ast','--expr',input])
