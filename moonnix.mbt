@@ -1,6 +1,6 @@
 ///|
 /// Version of the MoonNix module and command-line tool.
-pub let version : String = "0.1.0"
+pub let version : String = "0.1.1"
 
 ///|
 /// Parse a Nix expression and retain its source locations.

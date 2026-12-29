@@ -1,14 +1,15 @@
 // Exercise the actual executable and its exit codes, including rejected inputs.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 
 const binary = '_build/wasm/debug/build/cmd/main/main.wasm'
 let runs = 0
 function cli(status, ...args) {
-  const result = spawnSync('moonrun', [binary, ...args], {
+  // Keep moonrun from handling the program's --version and --help flags.
+  const result = spawnSync('moonrun', [binary, '--', ...args], {
     encoding: 'utf8', timeout: 20_000, env: { ...process.env, MOONNIX_TEST: 'opt-in' }
   })
   if (result.error) throw result.error
@@ -18,6 +19,9 @@ function cli(status, ...args) {
   return text
 }
 
+const manifest = readFileSync('moon.mod', 'utf8')
+const version = manifest.match(/^version\s*=\s*"([^"]+)"/m)[1]
+assert.equal(cli(0, '--version'), 'MoonNix ' + version)
 assert.equal(cli(0, 'check', '--expr', 'import ./unavailable.nix'), 'OK <expression>')
 assert.equal(cli(0, 'check', '--expr', 'throw "not forced"'), 'OK <expression>')
 assert.match(cli(1, 'check', '--expr', 'let unused = unknown; in 1'),

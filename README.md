@@ -9,7 +9,7 @@ into JSON, inspect a syntax tree, or follow dependencies in a `flake.lock` or a
 ## Install the library
 
 From an existing MoonBit module, install
-[MoonNix 0.1.0](https://mooncakes.io/docs/babyuki944/moonnix).
+[MoonNix on Mooncakes](https://mooncakes.io/docs/babyuki944/moonnix).
 
 ```sh
 moon add babyuki944/moonnix
@@ -19,10 +19,9 @@ Add `"babyuki944/moonnix"` to the imports in `moon.pkg`. The
 [executable example](README.mbt.md#use-moonnix-in-a-second-project)
 evaluates `let x = 6; in x * 7` and prints `42`.
 
-**Changes since 0.1.0** in this checkout include the `check` command and
-stricter name resolution. The evaluator catches an unbound name even in
-unused code and shows the source location for syntax errors in nested
-imports. The compatibility results below refer to the source checkout.
+In **0.1.1**, the new `check` command validates several files in one run.
+The evaluator now catches unbound names in unused code and points to the
+offending line in a nested import.
 
 ## Try the CLI
 

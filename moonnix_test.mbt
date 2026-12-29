@@ -1,4 +1,4 @@
 ///|
 test "module version" {
-  assert_eq(@moonnix.version, "0.1.0")
+  assert_eq(@moonnix.version, "0.1.1")
 }

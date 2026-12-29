@@ -139,14 +139,21 @@ test "inspect a build description" {
 
 | Command | Result |
 | --- | --- |
+| `moon run cmd/main -- check --file examples/demo.nix examples/flake.lock examples/demo.drv` | One `OK` line per valid file, with errors for invalid files |
 | `moon run cmd/main -- eval --file examples/multi/main.nix` | JSON after importing defaults |
 | `moon run cmd/main -- ast --file examples/demo.nix` | Syntax tree with positions |
 | `moon run cmd/main -- show --expr 'n: n'` | `<LAMBDA>` |
 | `moon run cmd/main -- lock --file examples/flake.lock` | Raw pins and resolved inputs |
 | `moon run cmd/main -- drv --file examples/demo.drv` | Derivation metadata |
 
-`--file` makes the entry directory available for reads. Use `-I dir` or
-`-I name=dir` after the file for search paths relative to that directory.
+Use `check` to validate Nix syntax and lexical names without evaluating
+values or following imports. It also checks v7 lock graphs and reads
+derivation records. It visits every input and exits with status `1` if
+any file fails validation.
+
+For evaluation, `--file` makes the entry directory available for reads.
+Use `-I dir` or `-I name=dir` after the file for search paths relative to
+that directory.
 `--nix-lib dir` supplies a fallback for `<nix/...>`. Pass `--env NAME` to
 expose one variable. Plain `--expr` has no host files. With `eval --root DIR
 --expr EXPR`, imports resolve under DIR. Use a memory snapshot for untrusted
@@ -159,8 +166,9 @@ interface. `node tests/web.mjs` verifies the same exports without a browser.
 
 ## Nix 2.18.1 compatibility
 
-The following measurements cover the linked source revision. The published
-0.1.0 library predates the check for unbound names in unevaluated expressions.
+Starting with 0.1.1, evaluation rejects `let unused = missing; in 42`
+because `missing` is unbound. The expression `let unused = 1 / 0; in 42`
+still returns `42` because the division is never evaluated.
 
 [The Linux reference run](https://github.com/babyuki944/moonnix/actions/runs/52530037966/job/162520828802)
 matched `nix-instantiate 2.18.1` on **300 of 300 comparisons (100%)**.
