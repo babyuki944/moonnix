@@ -10,17 +10,27 @@ permissions:
 
 jobs:
   moonbit:
-    runs-on: ubuntu-24.04
+    name: moonbit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        with:
+          version: latest
       - run: moon version --all
+      - name: Require moonc 1.0.0-rc3 or newer
+        run: node tests/toolchain.mjs
       - run: moon update
       - run: moon check --deny-warn
       - run: moon test --deny-warn
+      - run: moon test --release --target wasm --deny-warn
       - name: Run package guide and CLI examples
         run: |
           moon test README.mbt.md --deny-warn
@@ -29,6 +39,7 @@ jobs:
           moon run cmd/main -- drv --file examples/demo.drv
       - run: moon fmt --check
       - name: Check generated interfaces
+        shell: bash
         run: |
           moon info
           git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
@@ -37,14 +48,20 @@ jobs:
       - name: Verify browser exports and diagnostics
         run: node tests/web.mjs
       - name: Run reproducible Wasm benchmarks
+        if: runner.os == 'Linux'
         run: moon bench --release --target wasm --deny-warn
       - name: Check the package contents and run the guide in a fresh module
+        if: runner.os == 'Linux'
         run: |
           node tests/release.mjs
           node tests/consumer.mjs
-      - name: Check native CLI imports
-        run: moon run cmd/main --target native --deny-warn -- eval --file examples/multi/main.nix
+      - name: Test the native library and import a second file
+        if: runner.os != 'Windows'
+        run: |
+          moon test --target native --deny-warn
+          moon run cmd/main --target native --deny-warn -- eval --file examples/multi/main.nix
       - name: Install the Nix reference evaluator
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends nix-bin
@@ -52,6 +69,7 @@ jobs:
           nix-instantiate --version | grep -E ' 2\.18\.1$'
 
       - name: Fetch pinned Nix language fixtures
+        if: runner.os == 'Linux'
         run: |
           rev=f5f4de6a550327b4b1a06123c2e450f1b92c73b6
           curl -fsSL --retry 3 "https://codeload.github.com/NixOS/nix/tar.gz/$rev" -o "$RUNNER_TEMP/nix.tar.gz"
@@ -61,6 +79,7 @@ jobs:
           tar -xOzf "$RUNNER_TEMP/nix.tar.gz" "nix-$rev/src/libexpr/fetchurl.nix" > "$RUNNER_TEMP/nix-$rev/tests/lang/nix/fetchurl.nix"
           echo "NIX_TESTS=$RUNNER_TEMP/nix-$rev/tests" >> "$GITHUB_ENV"
       - name: Require 250 comparisons and 95 percent compatibility
+        if: runner.os == 'Linux'
         run: |
           test -d "$NIX_TESTS/lang"
           moon run --deny-warn tests/compare.mbtx

@@ -8,10 +8,12 @@ into JSON, inspect a syntax tree, or follow dependencies in a `flake.lock` or a
 
 ## Try the CLI
 
-Install [MoonBit](https://www.moonbitlang.com/download). From a shell with Git
-and `moon` available, run
+Install [MoonBit](https://www.moonbitlang.com/download) with **moonc 1.0.0-rc3
+or newer**. Check the compiler with `moonc -v`. The `moon` build tool has a
+separate version number.
 
 ```sh
+moonc -v
 git clone https://github.com/babyuki944/moonnix.git
 cd moonnix
 moon update
@@ -69,9 +71,12 @@ on **294 of 294 comparisons** in the
 [Compatibility results](docs/compatibility.md) cover 151 upstream tests, 143
 additional cases, the eight excluded upstream tests and remaining limits.
 [Benchmarks](docs/benchmarks.md) include the command and a Windows baseline.
-Run the local checks without installing Nix.
+CI runs the Wasm tests in debug and release mode on Linux, macOS and
+Windows. Linux and macOS also run the native tests. For local verification
+install Node.js 22 or newer and run these checks from the checkout.
 
 ```sh
+node tests/toolchain.mjs
 moon check --deny-warn
 moon test --deny-warn
 moon fmt --check
