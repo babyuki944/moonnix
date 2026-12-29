@@ -111,7 +111,7 @@ Ctrl+C. Only the HTML page, JavaScript bridge and Wasm file are served.
 
 MoonNix agreed with [Nix 2.18.1](https://github.com/NixOS/nix/tree/2.18.1)
 on **300 of 300 comparisons** in the
-[reference run](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870).
+[reference run](https://github.com/babyuki944/moonnix/actions/runs/52530037966/job/162520828802).
 [Compatibility results](docs/compatibility.md) cover 151 upstream tests, 149
 additional cases, the eight excluded upstream tests and remaining limits.
 [Benchmarks](docs/benchmarks.md) include the command and a Windows baseline.

@@ -159,7 +159,10 @@ interface. `node tests/web.mjs` verifies the same exports without a browser.
 
 ## Nix 2.18.1 compatibility
 
-[The Linux reference run](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870)
+The following measurements cover the linked source revision. The published
+0.1.0 library predates the check for unbound names in unevaluated expressions.
+
+[The Linux reference run](https://github.com/babyuki944/moonnix/actions/runs/52530037966/job/162520828802)
 matched `nix-instantiate 2.18.1` on **300 of 300 comparisons (100%)**.
 This covers 151 upstream tests and 149 additional cases. Eight of the 159
 upstream tests are outside the comparison set. Four need a real store,

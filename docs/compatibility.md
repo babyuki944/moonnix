@@ -1,6 +1,6 @@
 # Compatibility with Nix 2.18.1
 
-[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870)
+[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/52530037966/job/162520828802)
 used `nix-instantiate 2.18.1` on Ubuntu 24.04. The latest results are in the
 [CI summary](https://github.com/babyuki944/moonnix/actions/workflows/ci.yml).
 
@@ -50,6 +50,24 @@ For a full run, follow the two fixture steps in the workflow on Linux with
 Node.js, MoonBit and Nix 2.18.1. Set `NIX_TESTS` to the extracted `tests`
 directory and run `moon run --deny-warn tests/compare.mbtx`. The complete
 machine-readable result is written to `_build/oracle.json`.
+
+## Why an unused expression can still fail
+
+Run these two commands from the checkout. The first prints `42`. The second
+exits with status 1 and points at `missing` in column 14.
+
+```sh
+moon run cmd/main -- eval --expr 'let unused = 1 / 0; in 42'
+moon run cmd/main -- eval --expr 'let unused = missing; in 42'
+```
+
+The [resolver](../syntax/resolve.mbt) walks the syntax tree before evaluation.
+It can see that `missing` has no binding without performing the division.
+Names introduced dynamically by `with` may still need runtime lookup.
+Each [import](../eval/files.mbt) resolves against its own globals and any
+bindings supplied by `scopedImport`. Ordinary imports share a cache for one
+evaluation. The [regression tests](../resolution_test.mbt) also verify that
+an invalid nested import points to its own file and source line.
 
 ## Eight excluded upstream inputs
 
