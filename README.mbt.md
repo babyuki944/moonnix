@@ -2,6 +2,7 @@
 
 MoonNix runs a lazy Nix evaluator and two offline file readers in MoonBit.
 The default backend is Wasm. The library works without a system Nix installation.
+Use `moonc -v` to check for MoonBit 1.0.0-rc3 or newer.
 
 ## Get started
 
@@ -158,9 +159,9 @@ interface. `node tests/web.mjs` verifies the same exports without a browser.
 
 ## Nix 2.18.1 compatibility
 
-[CI run 50449537895](https://github.com/babyuki944/moonnix/actions/runs/50449537895)
-matched `nix-instantiate 2.18.1` on **294 of 294 comparisons (100%)**.
-This covers 151 upstream tests and 143 additional cases. Eight of the 159
+[The Linux reference run](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870)
+matched `nix-instantiate 2.18.1` on **300 of 300 comparisons (100%)**.
+This covers 151 upstream tests and 149 additional cases. Eight of the 159
 upstream tests are outside the comparison set. Four need a real store,
 three require experimental features, and one is disabled upstream.
 The percentage describes this test set only.

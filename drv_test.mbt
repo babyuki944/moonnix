@@ -25,3 +25,34 @@ test "reject truncated and malformed derivations" {
     }
   }
 }
+
+///|
+test "ATerm reports broken escapes at the responsible offset" {
+  let prefix = "Derive([],[],[],\""
+  for
+    (tail, offset, reason) in [
+      ("a\\", 2, "unfinished escape"),
+      ("a\\q", 2, "unsupported string escape"),
+      ("abc", 3, "unterminated string"),
+    ] {
+    try @moonnix.parse_drv(prefix + tail) catch {
+      err =>
+        assert_eq(
+          Show::to_string(err),
+          "ATerm offset \{prefix.length() + offset}: \{reason}",
+        )
+    } noraise {
+      _ => fail("unterminated field accepted")
+    }
+  }
+}
+
+///|
+test "ATerm preserves control characters and source argument order" {
+  let src =
+    #|Derive([],[],["/b","/a"],"sys","/tool",["x\ty","a\rb"],[("PATH","/bin")])
+  let d = @moonnix.parse_drv(src)
+  assert_eq(d.args, ["x\ty", "a\rb"])
+  assert_eq(d.inputSrcs, ["/b", "/a"])
+  assert_eq(d.env["PATH"], "/bin")
+}

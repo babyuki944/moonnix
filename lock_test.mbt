@@ -23,3 +23,35 @@ test "reject invalid versions, dangling edges and recursive follows" {
     }
   }
 }
+
+///|
+test "lock reader distinguishes malformed structures and unresolved follows" {
+  for
+    (fragment, expected) in [
+      ("null", "node r must be an object"),
+      ("{\"locked\":42}", "invalid locked on r"),
+      ("{\"original\":true}", "invalid original on r"),
+      ("{\"inputs\":[]}", "invalid inputs on r"),
+      ("{\"inputs\":{\"bad\":false}}", "expected a node id or a follows path"),
+      ("{\"inputs\":{\"bad\":[\"absent\"]}}", "missing input r.absent"),
+    ] {
+    let source = "{\"version\":7,\"root\":\"r\",\"nodes\":{\"r\":" +
+      fragment +
+      "}}"
+    try @moonnix.parse_flake_lock(source) catch {
+      err => assert_eq(Show::to_string(err), expected)
+    } noraise {
+      _ => fail("bad lock accepted " + fragment)
+    }
+  }
+}
+
+///|
+test "real node cycles are allowed and orphan reports are sorted" {
+  let source =
+    #|{"version":7,"root":"r","nodes":{"r":{"inputs":{"lib":"p"}},"z":{},"p":{"inputs":{"self":"p","back":"r"}},"a":{}}}
+  let graph = @moonnix.parse_flake_lock(source)
+  assert_eq(graph.edges["p"]["back"], "r")
+  assert_eq(graph.edges["p"]["self"], "p")
+  assert_eq(graph.orphans, ["a", "z"])
+}

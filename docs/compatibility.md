@@ -1,6 +1,6 @@
 # Compatibility with Nix 2.18.1
 
-[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/50449537895)
+[Reference run on main](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870)
 used `nix-instantiate 2.18.1` on Ubuntu 24.04. The latest results are in the
 [CI summary](https://github.com/babyuki944/moonnix/actions/workflows/ci.yml).
 
@@ -8,11 +8,11 @@ used `nix-instantiate 2.18.1` on Ubuntu 24.04. The latest results are in the
 | --- | ---: | ---: |
 | Official parse success / failure | 11 + 14 | 25 |
 | Official evaluation success / failure | 101 + 25 | 126 |
-| Additional MoonNix cases | 143 | 143 |
-| Total | 294 | 294 |
+| Additional MoonNix cases | 149 | 149 |
+| Total | 300 | 300 |
 
-All 151 applicable upstream cases and 143 additional cases agreed in that
-run. The 46 recorded CLI checks are included in the 143. They are run
+All 151 applicable upstream cases and 149 additional cases agreed in that
+run. The 46 recorded CLI checks are included in the 149. They are run
 separately as a quick check, but counted once. The percentages refer to this
 suite. They do not imply compatibility with every Nix program.
 
@@ -39,6 +39,10 @@ The evaluator runs with a dummy store. No fixtures are copied into this module.
   at least 250 comparisons and 95% agreement both upstream and overall.
   A previous run caught the invalid standalone use of `or`. The regression
   suite now checks that rejection and the valid application argument form.
+* Six negative cases exercise static binding in unused lets, unselected fields,
+  dead branches, function defaults, closures and inherited names. Both
+  evaluators must reject the expression and identify the missing identifier.
+  Valid but unevaluated expressions such as `throw "unused"` stay lazy.
 
 For an offline smoke check after building, run
 `moon run --deny-warn tests/compare.mbtx --moon-only`.

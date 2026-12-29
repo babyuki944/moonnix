@@ -19,6 +19,11 @@ Add `"babyuki944/moonnix"` to the imports in `moon.pkg`. The
 [executable example](README.mbt.md#use-moonnix-in-a-second-project)
 evaluates `let x = 6; in x * 7` and prints `42`.
 
+**Changes since 0.1.0** in this checkout include the `check` command and
+stricter name resolution. The evaluator catches an unbound name even in
+unused code and shows the source location for syntax errors in nested
+imports. The compatibility results below refer to the source checkout.
+
 ## Try the CLI
 
 Install [MoonBit](https://www.moonbitlang.com/download) with **moonc 1.0.0-rc3
@@ -105,11 +110,13 @@ Ctrl+C. Only the HTML page, JavaScript bridge and Wasm file are served.
 ## Compatibility and verification
 
 MoonNix agreed with [Nix 2.18.1](https://github.com/NixOS/nix/tree/2.18.1)
-on **294 of 294 comparisons** in the
-[reference run](https://github.com/babyuki944/moonnix/actions/runs/50449537895).
-[Compatibility results](docs/compatibility.md) cover 151 upstream tests, 143
+on **300 of 300 comparisons** in the
+[reference run](https://github.com/babyuki944/moonnix/actions/runs/52489064730/job/162382324870).
+[Compatibility results](docs/compatibility.md) cover 151 upstream tests, 149
 additional cases, the eight excluded upstream tests and remaining limits.
 [Benchmarks](docs/benchmarks.md) include the command and a Windows baseline.
+The Linux CI summary includes MoonBit unit coverage. The CLI and WebAssembly
+integration tests run as separate processes and are outside those counters.
 CI runs the Wasm tests in debug and release mode on Linux, macOS and
 Windows. Linux and macOS also run the native tests. For local verification
 install Node.js 22 or newer and run these checks from the checkout.
