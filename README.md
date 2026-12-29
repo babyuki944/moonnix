@@ -117,9 +117,14 @@ additional cases, the eight excluded upstream tests and remaining limits.
 [Benchmarks](docs/benchmarks.md) include the command and a Windows baseline.
 The Linux CI summary includes MoonBit unit coverage. The CLI and WebAssembly
 integration tests run as separate processes and are outside those counters.
-CI runs the Wasm tests in debug and release mode on Linux, macOS and
-Windows. Linux and macOS also run the native tests. For local verification
-install Node.js 22 or newer and run these checks from the checkout.
+Every push to main and every pull request runs Wasm debug, Wasm release
+and native tests on Windows x64, Linux x64 and Linux ARM64. A manual run of
+[the same workflow](https://github.com/babyuki944/moonnix/actions/workflows/ci.yml)
+also requests a macOS 15 runner. Linux x64 runs the reference comparisons,
+benchmarks and package installation test.
+
+For local verification install Node.js 22 or newer and run these checks from
+the checkout.
 
 ```sh
 node tests/toolchain.mjs
