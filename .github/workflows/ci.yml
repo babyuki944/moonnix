@@ -45,6 +45,8 @@ jobs:
           git diff --exit-code -- ':(glob)**/pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- ':(glob)**/pkg.generated.mbti')"
       - run: moon build --target wasm
+      - name: Check mixed input files, diagnostics and CLI exit codes
+        run: node tests/cli.mjs
       - name: Verify browser exports and diagnostics
         run: node tests/web.mjs
       - name: Run reproducible Wasm benchmarks

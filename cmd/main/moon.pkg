@@ -2,6 +2,7 @@ import {
   "babyuki944/moonnix/vfs",
   "babyuki944/moonnix",
   "babyuki944/moonnix/syntax",
+  "babyuki944/moonnix/eval",
   "moonbitlang/core/env",
   "moonbitlang/x/fs",
 }

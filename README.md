@@ -6,6 +6,19 @@ MoonNix evaluates Nix expressions in MoonBit. Use it to turn a small configurati
 into JSON, inspect a syntax tree, or follow dependencies in a `flake.lock` or a
 `.drv` file. Evaluation runs locally without a Nix installation.
 
+## Install the library
+
+From an existing MoonBit module, install
+[MoonNix 0.1.0](https://mooncakes.io/docs/babyuki944/moonnix).
+
+```sh
+moon add babyuki944/moonnix
+```
+
+Add `"babyuki944/moonnix"` to the imports in `moon.pkg`. The
+[executable example](README.mbt.md#use-moonnix-in-a-second-project)
+evaluates `let x = 6; in x * 7` and prints `42`.
+
 ## Try the CLI
 
 Install [MoonBit](https://www.moonbitlang.com/download) with **moonc 1.0.0-rc3
@@ -34,6 +47,32 @@ moon run cmd/main -- eval --file examples/demo.nix
 
 The configuration includes a field that throws. The selected result never
 reads that field. Try selecting it in the file to see a diagnostic.
+
+## Check a configuration in CI
+
+The source checkout includes a batch checker. It parses Nix expressions and
+checks lexical names without evaluating values or following imports. For a
+file named `flake.lock` it validates the v7 graph. For `.drv` files it reads
+the ATerm structure without printing the environment or running a builder.
+
+```sh
+moon run cmd/main -- check --file examples/demo.nix examples/flake.lock examples/demo.drv
+```
+
+```text
+OK examples/demo.nix
+OK examples/flake.lock
+OK examples/demo.drv
+```
+
+The checker visits every input. Exit status `0` means all passed, `1` indicates
+a read or validation error and `2` indicates invalid arguments. A syntax error
+includes the file, line, column and source excerpt. Run
+`moon run cmd/main -- check --expr 'let port = 8080; in prot'` to see one.
+Missing imports, dynamic lookups through `with` and runtime errors require
+evaluation. Use `eval` to check the selected result and its dependencies.
+
+## Other commands
 
 | Task | Command from this checkout |
 | --- | --- |
@@ -84,6 +123,7 @@ moon info
 moon build --target wasm
 moon run --deny-warn tests/compare.mbtx --moon-only
 node tests/web.mjs
+node tests/cli.mjs
 moon bench --release --target wasm --deny-warn
 node tests/release.mjs
 node tests/consumer.mjs

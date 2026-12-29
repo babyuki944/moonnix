@@ -1,6 +1,10 @@
 ///|
 let usage : String =
-  #|MoonNix evaluates a Nix expression or prints its syntax tree.
+  #|MoonNix checks Nix files, evaluates expressions and inspects dependencies.
+  #|
+  #|  moon run cmd/main -- check --file examples/demo.nix examples/flake.lock examples/demo.drv
+  #|  moon run cmd/main -- check --expr 'let x = 1; in x'
+  #|  check exits with 0 on success, 1 for invalid files or 2 for invalid arguments.
   #|
   #|  moon run cmd/main -- eval --expr '1 + 2'
   #|  moon run cmd/main -- eval --file examples/demo.nix
@@ -40,7 +44,7 @@ fn run(
         @moonnix.eval(source).render()
       }
     } catch {
-      err => cli_error(label + ": " + Show::to_string(err), 1)
+      err => cli_error("\{label}:\{err.render(source)}", 1)
     }
     println(pretty)
     return
@@ -87,6 +91,15 @@ fn main {
   match args[1:] {
     [] | ["--help" | "-h"] => println(usage)
     ["--version" | "-V"] => println("MoonNix \{@moonnix.version}")
+    ["check", "--expr", source] =>
+      if !check_source(source, "<expression>") {
+        @env.exit(1)
+      }
+    ["check", "--file", .. paths] => check_files(paths)
+    ["check", ..] =>
+      cli_error(
+        "Expected check --expr SOURCE or check --file PATH [PATH ...]", 2,
+      )
     ["eval" | "show" | "ast" as command, "--expr", source] =>
       run(command, source, "<expression>")
     ["eval", "--root", root, "--expr", source] =>
@@ -101,6 +114,9 @@ fn main {
       path,
       .. options,
     ] => {
+      if !options.is_empty() && command != "eval" && command != "show" {
+        cli_error("Only eval and show accept file options", 2)
+      }
       let variables = Map([])
       let dir = @vfs.dir(absolute(path))
       let includes = []
@@ -127,6 +143,7 @@ fn main {
       }
       run(command, source, path, root=dir, variables~, includes~)
     }
-    _ => cli_error("Expected eval, show, ast, lock or drv.\n\n\{usage}", 2)
+    _ =>
+      cli_error("Expected check, eval, show, ast, lock or drv.\n\n\{usage}", 2)
   }
 }
